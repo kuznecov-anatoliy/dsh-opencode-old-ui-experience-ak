@@ -1,7 +1,7 @@
 {
   "name": "dsh-opencode-old-ui-experience-ak",
-  "version": "0.1.3",
-  "description": "Один пакет-плагин для DSH 0.3.x, возвращающий старый интерфейс OpenCode V1: сайдбар, тема, карточки task/delegate-агентов, уведомления, ожидание субагента, drag-drop файлов и перемотка сообщений — с восемью мастер-тумблерами и живыми настройками.",
+  "version": "0.1.4",
+  "description": "An unofficial, independent OpenCode-inspired UI bundle for DeepSeek Harness (DSH) Desktop on Windows x64: a dark theme and a custom two-pane project/session sidebar inside DSH's collapsible sidebar, plus optional agent cards, notifications, subagent waiting, file drag and message rewind. Not affiliated with or endorsed by OpenCode, Anomaly or DeepSeek.",
   "type": "module",
   "license": "MIT",
   "author": "Anatoliy Kuznetsov",
@@ -37,7 +37,9 @@
     "README.md",
     "CHANGELOG.md",
     "LICENSE",
-    "THIRD_PARTY_NOTICES.md"
+    "THIRD_PARTY_NOTICES.md",
+    "docs/REFERENCE.md",
+    "docs/RELEASING.md"
   ],
   "dsh": {
     "manifestVersion": 1,

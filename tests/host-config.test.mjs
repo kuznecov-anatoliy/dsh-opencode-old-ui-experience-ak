@@ -18,7 +18,7 @@ test('root module shape and manifest exports', () => {
   assert.equal(root.Config, config.Config)
   const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
   assert.equal(pkg.name, 'dsh-opencode-old-ui-experience-ak')
-  assert.equal(pkg.version, '0.1.3')
+  assert.equal(pkg.version, '0.1.4')
   assert.equal(pkg.private, undefined)
   assert.equal(pkg.exports['.'], './lib/index.js')
   assert.equal(pkg.exports['./client'], './lib/client.js')

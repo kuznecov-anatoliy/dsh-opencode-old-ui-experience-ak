@@ -2,27 +2,21 @@
 
 An unofficial, independent community plugin for **DeepSeek Harness (DSH) Desktop** on Windows x64. It brings an OpenCode-inspired old-style look: a dark theme and a custom two-pane project/session sidebar inside DSH's own collapsible sidebar. It is not OpenCode or an upstream V1/V2 restoration, and is not affiliated with or endorsed by OpenCode, Anomaly or DeepSeek.
 
-**Version 0.1.3** · GitHub Release asset only; npm not published · tested target: Windows x64, DSH Desktop 0.3.0-rc.5.
+**Version 0.1.4** · Corrected metadata and documentation patch; pre-publication npm release candidate at pack time (2026-12-26) · documented and tested target: Windows x64, DSH Desktop 0.3.0-rc.5.
 
 > **Rewind is destructive and on by default.** `messageRewind` is messages-only: it truncates the conversation, then in the normal UI flow asynchronously attempts to purge the original session log (it may archive the source if that fails). It never restores files or external effects. Use disposable sessions or turn it off.
 
-## Install from GitHub Releases
+## Install the 0.1.4 tarball
 
-Download the [dsh-opencode-old-ui-experience-ak-0.1.3.tgz](https://github.com/kuznecov-anatoliy/dsh-opencode-old-ui-experience-ak/releases/download/v0.1.3/dsh-opencode-old-ui-experience-ak-0.1.3.tgz) (242,342 bytes) and verify it with the attached [SHA-256](https://github.com/kuznecov-anatoliy/dsh-opencode-old-ui-experience-ak/releases/download/v0.1.3/dsh-opencode-old-ui-experience-ak-0.1.3.tgz.sha256) or [SHA-512](https://github.com/kuznecov-anatoliy/dsh-opencode-old-ui-experience-ak/releases/download/v0.1.3/dsh-opencode-old-ui-experience-ak-0.1.3.tgz.sha512) sidecar. npm is not published (a registry lookup returned HTTP 404 on 2026-12-26). Use an isolated test profile or separate `DSH_HOME` first, not your main desktop profile.
+> **Publication status at pack time (2026-12-26).** This is the corrected `0.1.4` package prepared for a gated first npm publication. It had **not** been published to npm or attached to a GitHub Release when this tarball was packed: a registry lookup on 2026-12-26 returned no published package. No public npm install command or GitHub Release URL for `0.1.4` existed yet. Check the [repository](https://github.com/kuznecov-anatoliy/dsh-opencode-old-ui-experience-ak) and the npm registry for current publication status and the release record.
 
-> **Frozen `v0.1.3` tarball.** The GitHub Release asset was packaged before this English docs cleanup. Its README and `package.json` description still carry the old "restores an old OpenCode V1 interface" wording; its CHANGELOG is an older snapshot. The corrected docs are in this repository and do not rewrite the asset. A new package tarball or npm release would require a new patch version (for example `0.1.4`); npm would not pick up repository docs automatically.
+The earlier `v0.1.3` GitHub Release is **frozen**. It predates the English documentation cleanup and still packages the older README, `package.json` description and CHANGELOG snapshot, including wording that overstated the project's scope. Those bytes are not this corrected package; do not rebuild, overwrite or substitute the `v0.1.3` asset.
 
-1. **Download and verify the tarball.** The released asset's SHA-256 is:
-
-   ```text
-   8435dbaec566d0a4d3a0ffbd72f20cb9682cf30919908a5996a61f365f9cd762
-   ```
+1. **Obtain and verify the 0.1.4 tarball.** Use the tarball with its separately recorded SHA-256 and SHA-512 sidecars or release record. This README cannot contain its own archive digest: any edit here changes the archive and therefore its digest. Compute the local SHA-256 and compare it with the separately recorded value; also verify the recorded SHA-512. If either digest does not match, do not install the file.
 
    ```powershell
-   Get-FileHash -Algorithm SHA256 .\dsh-opencode-old-ui-experience-ak-0.1.3.tgz
+   Get-FileHash -Algorithm SHA256 .\dsh-opencode-old-ui-experience-ak-0.1.4.tgz
    ```
-
-   The hash must match. If it does not, do not install the file.
 
 2. **Allow `koffi`'s build script before the first `add`.** In the isolated profile's `pnpm-workspace.yaml`, set:
 
@@ -36,7 +30,7 @@ Download the [dsh-opencode-old-ui-experience-ak-0.1.3.tgz](https://github.com/ku
 3. **Add the tarball with the CLI of your installed DSH.** `--profile` goes before the `add` arguments. A global `dsh` command is not guaranteed to be on `PATH`; if yours is not, call the CLI bundled with your DSH installation directly. DSH Desktop normally manages plugins through Plugin Manager or that CLI.
 
    ```powershell
-   dsh plugin --profile old-ui-test add .\dsh-opencode-old-ui-experience-ak-0.1.3.tgz
+   dsh plugin --profile old-ui-test add .\dsh-opencode-old-ui-experience-ak-0.1.4.tgz
    ```
 
 4. **Check before relying on it.** `dsh-opencode-old-ui-experience-ak` must appear in that profile's `dsh.profile.bundles`, and the native `koffi.node` must be present. Start DSH on the test profile and inspect the sidebar, theme and the package's settings in Plugin Manager.
@@ -75,7 +69,7 @@ Everything ships as **one DSH plugin bundle**: one `opencode-old-ui` patch row, 
 - No tab-based navigation of its own: no top tabs, side or vertical document tabs, or tab groups.
 - Not a whole-app layout: both custom panes live inside DSH's own collapsible sidebar region.
 - Not general OS drag-and-drop; only DSH Files-panel rows dragged into the composer. Rewind never restores files.
-- Not separately installable in 0.1.3: one bundle, one documented install. The pieces are toggled, not installed individually.
+- Not separately installable in 0.1.4: one bundle, one documented install. The pieces are toggled, not installed individually.
 - No verified support for Linux, macOS or a DSH Web product. The documented and tested target is Windows x64 DSH Desktop.
 
 ## Why an old-style interface?
@@ -98,7 +92,7 @@ Always mounted while the bundle is active.
 
 Enabled by default. Adds the OpenCode-style **`task`** tool (its name is fixed) and inline cards for calls to `task`, `subagent`, `subagent_fork`, `send_message` and `delegate_agent` under its default wire name. Cards show a colour-coded agent/type, the task, live status and timer, and expandable details. Agent definitions are markdown files read from `~/.config/opencode/agents` and then `~/.config/opencode/agent`, or from `taskAgents.agentsDirs` when set. `descriptionLimit` defaults to 240.
 
-**Stale-entry and click limits in 0.1.3:**
+**Stale-entry and click limits (unchanged in 0.1.4):**
 
 - The status guard **reduces** false `done`, `running` and `stopped` results. A catalog entry counts as trusted only when its `createdAt` is at or after the call start minus 2000 ms, or, when `createdAt` is unavailable, when activation metadata is present. A previous run's entry created within that roughly 2-second tolerance can still be accepted, so a launch error can still show `done`, `running` or `stopped` from the wrong child. The suite's stale-entry tests use entries 60–120 seconds old and do not exercise this boundary.
 - Clicking a resolved local card opens its child session when available; otherwise the click expands details. The ~2-second tolerance bounds only status trust, not the click target: `canOpen` uses any matching non-external catalog entry regardless of age, so even a stale entry outside the tolerance can remain clickable — a failed or ambiguous card may still show or open a previous child's session. Before a matching local entry resolves, or for external children, clicking only toggles details. Manual click behaviour was not tested on a live desktop in this pass.
@@ -152,7 +146,7 @@ Only narrow facts are compared here; they were checked on **2026-12-26**. V1 quo
 
 | | Upstream OpenCode V1 (archived sources) | Upstream OpenCode V2 line | This bundle (`dsh-opencode-old-ui-experience-ak`) |
 |---|---|---|---|
-| What the sources say (checked 2026-12-26) | Archived `index.mdx` describes OpenCode as a terminal-based interface, desktop app or IDE extension. The archive includes `web.mdx`; `keybinds.mdx` lists `sidebar_toggle`. | The current line spans TUI, Web and Desktop. The latest v2 release listed on 2026-12-26 was `v2.6.7`. | Independent community bundle for DSH Desktop, version `0.1.3`, documented and tested on Windows x64; its versions never refer to OpenCode versions. |
+| What the sources say (checked 2026-12-26) | Archived `index.mdx` describes OpenCode as a terminal-based interface, desktop app or IDE extension. The archive includes `web.mdx`; `keybinds.mdx` lists `sidebar_toggle`. | The current line spans TUI, Web and Desktop. The latest v2 release listed on 2026-12-26 was `v2.6.7`. | Independent community bundle for DSH Desktop, version `0.1.4`, documented and tested on Windows x64; its versions never refer to OpenCode versions. |
 | Specific dated detail | `tui.mdx` describes a terminal TUI; its `/undo` reverts file changes and says Git is used to manage them. | The `v2.6.0` notes mention top tabs remaining the default and a reworked Navigation/Sidebar layout: Tabs (Top or Side) or the new Sidebar list under Settings → Preferences. | OpenCode-inspired dark theme and custom two-pane project/session sidebar inside DSH's collapsible sidebar. No OpenCode code and no tab interface of its own. |
 | Relationship | None: not bundled, restored or reproduced. | None: not emulated, replaced, or offered as an alternative or downgrade. | Independent project by Anatoliy Kuznetsov, MIT. |
 
@@ -162,15 +156,15 @@ In short, neither upstream line is the template for this bundle. "Old UI" names 
 
 ## Compatibility
 
-| | Declared or scoped | Observed in an independent rerun on the tagged v0.1.3 source (2026-12-26) |
+| | Declared or scoped | Observed on the 0.1.4 release-candidate source (2026-12-26) |
 |---|---|---|
 | DSH | `engines.dsh: >=0.3.0-rc.5 <0.4.0-0` | DSH Desktop **0.3.0-rc.5**, Windows x64 |
 | OS / architecture | Documented and tested target only: Windows x64 | Windows x64 |
 | CLI Node | `engines.node: >=22` | **v24.16.0** — ran `node scripts/build-client.mjs --check`: OK |
-| Full test suite | — | Installed DSH Desktop Electron executable in Node mode: embedded **Node v24.22.3**, **Electron 44.11.5**; **71/71 passed** |
+| Full test suite | — | Installed DSH Desktop Electron executable in Node mode (`--test --test-concurrency=1`): embedded **Node v24.22.3**, **Electron 44.11.5**; **71/71 passed**, 0 failed |
 | Bundle hash | — | `lib/client.js`: 383,596 bytes, SHA-256 `fa49d690c7aa3c942152daa78cce3a23f98e69c1ee37d1d44c092fa5c84ce347` |
 
-- **Two runtimes.** The stock CLI Node v24.16.0 can run the build check but cannot resolve the DSH runtime peers inside `app.asar`; a plain `npm test` with that Node fails in the runtime resolver. The 71-test suite ran only through the installed DSH Electron executable in Node mode, whose embedded Node is v24.22.3 with Electron 44.11.5 — not on stock CLI Node v24.16.0.
+- **Two runtimes.** The stock CLI Node v24.16.0 can run the build check but cannot resolve the DSH runtime peers inside `app.asar`; a plain `npm test` with that Node fails in the runtime resolver. The 0.1.4 candidate's 71-test suite ran only through the installed DSH Electron executable in Node mode, whose embedded Node is v24.22.3 with Electron 44.11.5 — not on stock CLI Node v24.16.0. The 0.1.4 patch changes metadata/docs only; the tested runtime and browser code is the same as 0.1.3.
 - **Newer DSH builds are not tested.** The declared range is a declaration, not a compatibility guarantee. Sidebar, theme, drag, cards and rewind rely on DSH internals (DOM attributes, slots, client APIs and projections); a newer 0.3.x build may break them. Back up your profile, retest in an isolated profile, and do not assume "latest DSH" works.
 - **Other platforms are unsupported and unverified.** Linux, macOS and a DSH Web product have no evidence of working support. Tray/taskbar flashing and PowerShell/WPF toasts use Windows APIs in any case. `platform: "web"` in the manifest describes the DSH client runtime, not a web edition of DSH.
 - **One bundle only.** Do not keep duplicates of the separate plugins it replaces; see [Desktop profile migration and backup](docs/REFERENCE.md#desktop-profile-migration-and-backup).
@@ -185,7 +179,7 @@ Open the bundle's configuration control in the Plugin Manager row for `dsh-openc
 - **Fixed fields:** `taskAgents.toolName` is read-only `task` (manual YAML values are ignored by the host). `taskAgents.wait` and `taskAgents.waitSubagent` are always off and shown inactive; waiting is governed by `waitForSubagent`. `agentDelegate.toolName` stays editable.
 - **Live application:** master toggles mount or unmount their parts without a DSH restart, and saved fine settings propagate by subscription. Updating or fully disabling the bundle, or updating DSH itself, may still require an app restart. Settings from old separate plugins are not transferred automatically.
 
-Selected defaults: `notifications.showToasts: true`, `notifications.toastEngine: 'dsh-notify'`, `notifications.tray.maxFlashSeconds: 1800`, `notifications.notify.notifyComplete: false`, `notifications.desktop.notifyComplete: false`, `waitForSubagent.maxWaitMs: 0`, `waitForSubagent.waitForDescendants: true`, `waitForSubagent.pollIntervalMs: 1000`, `waitForSubagent.tools: ['task', 'subagent', 'subagent_fork', 'delegate_agent']`, `taskAgents.descriptionLimit: 240`, and `agentDelegate.toolName: 'delegate_agent'`. Every field, range and default is in [Settings reference](docs/REFERENCE.md#settings-reference); sources of truth are [`lib/config.js`](lib/config.js) and [`src/client/settings-form.js`](src/client/settings-form.js) (repository only, not shipped in the tarball).
+Selected defaults: `notifications.showToasts: true`, `notifications.toastEngine: 'dsh-notify'`, `notifications.tray.maxFlashSeconds: 1800`, `notifications.notify.notifyComplete: false`, `notifications.desktop.notifyComplete: false`, `waitForSubagent.maxWaitMs: 0`, `waitForSubagent.waitForDescendants: true`, `waitForSubagent.pollIntervalMs: 1000`, `waitForSubagent.tools: ['task', 'subagent', 'subagent_fork', 'delegate_agent']`, `taskAgents.descriptionLimit: 240`, and `agentDelegate.toolName: 'delegate_agent'`. Every field, range and default is in [Settings reference](docs/REFERENCE.md#settings-reference); sources of truth are [`lib/config.js`](lib/config.js) (shipped) and `src/client/settings-form.js` (repository only, not shipped in the tarball).
 
 ## Known limitations
 
@@ -198,8 +192,8 @@ Selected defaults: `notifications.showToasts: true`, `notifications.toastEngine:
 - **Wait adapter scope.** Only local activation-shaped children are awaited; `maxWaitMs: 0` can deadlock; waiting never cancels the child; external providers, workflow and agent-team tools are not covered. Leave `task-agents` waiting and old `dsh-wait-subagent` wrappers off or removed.
 - **Duplicates and migration.** Old separate bundles (`dsh-opencode-suite`, `dsh-opencode-task-agents`, `dsh-rightbar-pin`, `dsh-compact-button`, `dsh-notify`, `dsh-file-drag`, `dsh-message-rewind`, `dsh-tray-flash`, `dsh-desktop-notifications`, standalone `dsh-opencode-theme`/`dsh-opencode-classic-sidebar`, `dsh-wait-subagent`, old `dsh-agent-delegate`) conflict or duplicate. There is no automatic migration or settings transfer. Do not touch stock `@deepseek-ai/*` or unrelated plugins.
 - **Vendor rough edges.** `dsh-file-drag` leaves an anonymous global `dragend` listener and `globalThis.__dshFileDrag` after it is turned off, until the page reloads; active handlers and style are removed. A full bundle unload or HMR while tray notifications are on can produce a harmless `405` on `DELETE /__tray-flash/dots` in the network/console log; normal OFF→ON toggling is not affected.
-- **Settings and localization.** Only declared schema fields are supported; some actions (updating or fully disabling the package, updating DSH) may need a restart, and a request already sent can finish after its toggle is switched off. The package's own settings form and some strings are Russian-only; there is no English localization of the form in 0.1.3.
-- **Distribution limits.** npm has no published package as of 2026-12-26; only the frozen GitHub Release asset is available. No verified Linux, macOS or DSH Web support. The `v0.1.3` tarball's README and `package.json` description predate the docs cleanup and keep the old wording; its CHANGELOG is an older snapshot. A new patch release is needed for a new tarball or npm publication.
+- **Settings and localization.** Only declared schema fields are supported; some actions (updating or fully disabling the package, updating DSH) may need a restart, and a request already sent can finish after its toggle is switched off. The package's own settings form and some strings are Russian-only; there is no English localization of the form in 0.1.4.
+- **Distribution and the frozen v0.1.3 asset.** As of 2026-12-26 npm has no published `dsh-opencode-old-ui-experience-ak` package, and this corrected 0.1.4 tarball is a pre-publication candidate. The only existing GitHub Release asset is the older frozen `v0.1.3`, whose packaged README, `package.json` description and CHANGELOG snapshot contain outdated wording; it is not rewritten or replaced by 0.1.4. No verified Linux, macOS or DSH Web support is claimed.
 
 The full catalogue is in [Full limitations and known risks](docs/REFERENCE.md#full-limitations-and-known-risks).
 
@@ -215,7 +209,7 @@ There is no single "legacy OpenCode layout" that this restores. Archived V1 docs
 
 ### What is the difference between the old OpenCode interface and the new V2 UI?
 
-They are versions of a different product. V1's archive lists several surfaces including a terminal interface, desktop app and IDE extension; its TUI page uses Git for `/undo` file changes. V2 is the current line across TUI, Web and Desktop; v2.6.0 notes mention top tabs as the default and a Navigation/Sidebar list. This `0.1.3` package implements none of those upstream interfaces, and its version numbers never refer to OpenCode.
+They are versions of a different product. V1's archive lists several surfaces including a terminal interface, desktop app and IDE extension; its TUI page uses Git for `/undo` file changes. V2 is the current line across TUI, Web and Desktop; v2.6.0 notes mention top tabs as the default and a Navigation/Sidebar list. This `0.1.4` package implements none of those upstream interfaces, and its version numbers never refer to OpenCode.
 
 ### Does this restore the classic left sidebar?
 
@@ -255,11 +249,11 @@ With `taskAgents` on, calls to `task` (the bundle's OpenCode-style task tool), `
 
 ### Is it on npm?
 
-Not as of 2026-12-26: a registry lookup returned HTTP 404. Use the GitHub Release asset; no publication date is promised.
+Not as of 2026-12-26: a registry lookup returned HTTP 404. The 0.1.4 tarball is a gated pre-publication candidate, not a published npm release. Check the [repository](https://github.com/kuznecov-anatoliy/dsh-opencode-old-ui-experience-ak) or the npm registry for current status; no publication date is promised here.
 
 ### Can I install pieces separately?
 
-No documented separate installation exists for 0.1.3. It ships as one bundle; eight master toggles switch optional parts on or off. Core theme and sidebar have no separate toggle — disable the whole bundle to remove them.
+No documented separate installation exists for 0.1.4. It ships as one bundle; eight master toggles switch optional parts on or off. Core theme and sidebar have no separate toggle — disable the whole bundle to remove them.
 
 ### Is there a light theme?
 
