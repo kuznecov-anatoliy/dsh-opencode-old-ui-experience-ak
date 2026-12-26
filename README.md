@@ -1,404 +1,284 @@
-# OpenCode Old UI для DeepSeek Harness
+# OpenCode-Inspired Old UI for DSH: Custom Two-Pane Sidebar & Dark Theme
 
-**dsh-opencode-old-ui-experience-ak** — один npm-пакет-плагин для DeepSeek Harness (DSH) 0.3.x на Windows Desktop. Он возвращает старый интерфейс и опыт OpenCode V1: классический сайдбар проектов и сессий, тёмную тему OpenCode, карточки task-агентов, мигание трея и панели задач, уведомления, ожидание субагента, перетаскивание файлов и перемотку сообщений — в одной установке.
+An unofficial, independent community plugin for **DeepSeek Harness (DSH) Desktop** on Windows x64. It brings an OpenCode-inspired old-style look: a dark theme and a custom two-pane project/session sidebar inside DSH's own collapsible sidebar. It is not OpenCode or an upstream V1/V2 restoration, and is not affiliated with or endorsed by OpenCode, Anomaly or DeepSeek.
 
-| | |
+**Version 0.1.3** · GitHub Release asset only; npm not published · tested target: Windows x64, DSH Desktop 0.3.0-rc.5.
+
+> **Rewind is destructive and on by default.** `messageRewind` is messages-only: it truncates the conversation, then in the normal UI flow asynchronously attempts to purge the original session log (it may archive the source if that fails). It never restores files or external effects. Use disposable sessions or turn it off.
+
+## Install from GitHub Releases
+
+Download the [dsh-opencode-old-ui-experience-ak-0.1.3.tgz](https://github.com/kuznecov-anatoliy/dsh-opencode-old-ui-experience-ak/releases/download/v0.1.3/dsh-opencode-old-ui-experience-ak-0.1.3.tgz) (242,342 bytes) and verify it with the attached [SHA-256](https://github.com/kuznecov-anatoliy/dsh-opencode-old-ui-experience-ak/releases/download/v0.1.3/dsh-opencode-old-ui-experience-ak-0.1.3.tgz.sha256) or [SHA-512](https://github.com/kuznecov-anatoliy/dsh-opencode-old-ui-experience-ak/releases/download/v0.1.3/dsh-opencode-old-ui-experience-ak-0.1.3.tgz.sha512) sidecar. npm is not published (a registry lookup returned HTTP 404 on 2026-12-26). Use an isolated test profile or separate `DSH_HOME` first, not your main desktop profile.
+
+> **Frozen `v0.1.3` tarball.** The GitHub Release asset was packaged before this English docs cleanup. Its README and `package.json` description still carry the old "restores an old OpenCode V1 interface" wording; its CHANGELOG is an older snapshot. The corrected docs are in this repository and do not rewrite the asset. A new package tarball or npm release would require a new patch version (for example `0.1.4`); npm would not pick up repository docs automatically.
+
+1. **Download and verify the tarball.** The released asset's SHA-256 is:
+
+   ```text
+   8435dbaec566d0a4d3a0ffbd72f20cb9682cf30919908a5996a61f365f9cd762
+   ```
+
+   ```powershell
+   Get-FileHash -Algorithm SHA256 .\dsh-opencode-old-ui-experience-ak-0.1.3.tgz
+   ```
+
+   The hash must match. If it does not, do not install the file.
+
+2. **Allow `koffi`'s build script before the first `add`.** In the isolated profile's `pnpm-workspace.yaml`, set:
+
+   ```yaml
+   allowBuilds:
+     koffi@3.3.8: true
+   ```
+
+   `koffi` is the native Windows module used by tray flashing. Without this permission, the first add exits 1 with `ERR_PNPM_IGNORED_BUILDS: Ignored build scripts: koffi@3.3.8`; the dependency is recorded, but native `koffi.node` is not built and the bundle is **not registered** in `dsh.profile.bundles`. A plain retry after that failure can exit 0 without registering the bundle. If that happened, start again from a fresh isolated profile with `allowBuilds` set before the first add. The `allowBuilds` syntax depends on your pnpm version; follow your installer's message. Full detail: [Installation reference](docs/REFERENCE.md#installation-reference).
+
+3. **Add the tarball with the CLI of your installed DSH.** `--profile` goes before the `add` arguments. A global `dsh` command is not guaranteed to be on `PATH`; if yours is not, call the CLI bundled with your DSH installation directly. DSH Desktop normally manages plugins through Plugin Manager or that CLI.
+
+   ```powershell
+   dsh plugin --profile old-ui-test add .\dsh-opencode-old-ui-experience-ak-0.1.3.tgz
+   ```
+
+4. **Check before relying on it.** `dsh-opencode-old-ui-experience-ak` must appear in that profile's `dsh.profile.bundles`, and the native `koffi.node` must be present. Start DSH on the test profile and inspect the sidebar, theme and the package's settings in Plugin Manager.
+
+**Switching your desktop profile is a separate step.** Close DSH, back up the profile, remove plugins that duplicate this bundle, then install and test. There is no automatic migration or settings transfer; rollback means restoring the saved profile. Start with [Desktop profile migration and backup](docs/REFERENCE.md#desktop-profile-migration-and-backup).
+
+Jump to: [What it adds](#what-this-bundle-adds) · [Features](#features-in-detail) · [Compatibility](#compatibility) · [Settings](#settings-and-customization) · [Limitations](#known-limitations) · [FAQ](#faq) · [License](#license-and-contributing)
+
+## What this bundle adds
+
+Everything ships as **one DSH plugin bundle**: one `opencode-old-ui` patch row, one host root and one client bundle. Two core pieces mount without individual toggles; eight optional features each have a master toggle, all `true` by default.
+
+**Core — always mounted while the bundle is active**
+
+- **OpenCode-inspired dark theme.** A calm dark palette for DSH's dark theme: near-black grey surfaces, one muted accent, tighter radii and local Windows fonts. It is CSS only: token overrides plus dark-scoped rules that restyle colours and some controls. DSH keeps its own layout and components; the light theme is untouched.
+- **Custom two-pane project/session sidebar.** A narrow rail of project tiles (`All`, your projects, `+`) beside the sessions of the selected project. It renders inside DSH's existing collapsible sidebar and replaces DSH's stock workspace browser. It keeps a new-session button, pin, mark, rename, fork, copy id, archive/restore and archive view, project rename/delete-from-registry, subagent genealogy while a child session is open, attention markers, Plugins/Schedules buttons in the Windows caption strip, and optional balance / OpenCode Go quota chips.
+
+**Not carried over:** workspace search, drag-sorting and multi-select are not implemented. Collapsing DSH's sidebar still leaves its narrow rail. This is not a persistent, always-visible or pinned-open sidebar.
+
+**Eight optional master toggles — all on by default**
+
+| Toggle | What it enables |
 |---|---|
-| Версия | `0.1.3` — patch-версия поверх `0.1.2` (исправление ложного зелёного статуса при stale join) |
-| Платформа | Windows Desktop, DSH 0.3.x; контракт загрузки проверялся на DSH 0.3.0-rc.5 |
-| Автор | Anatoliy Kuznetsov |
-| Лицензия | [MIT](LICENSE); уведомления о сторонних компонентах — в [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) |
-| Репозиторий | [kuznecov-anatoliy/dsh-opencode-old-ui-experience-ak](https://github.com/kuznecov-anatoliy/dsh-opencode-old-ui-experience-ak) |
-| История версий | [CHANGELOG.md](CHANGELOG.md) |
+| `taskAgents` | The `task` tool for OpenCode-style markdown agents, and inline cards for agent calls. |
+| `rightbarPin` | Auto-opens DSH's right sidebar on the Files page when you enter a session or project. |
+| `compactButton` | A Compact button in the composer that runs DSH's `/compact`. |
+| `notifications` | Windows tray/taskbar attention plus optional toasts from one selected renderer. |
+| `waitForSubagent` | Holds several local delegation calls until their child finishes. |
+| `agentDelegate` | The host-only `delegate_agent` tool for DSH Agent Presets. |
+| `fileDrag` | Drag files and folders from DSH's right Files panel into the composer. |
+| `messageRewind` | Edit or roll back your own messages; destructive and messages-only. |
 
-> **Статус.** Версия `0.1.3` — patch поверх `0.1.2`: исправлен MAJOR false-positive — stale каталогная запись с тем же именем/label больше не считается доказательством, что этот вызов создал ребёнка; при launch error без подтверждённой привязки к этому вызову карточка остаётся `failed` (не `done`). Для подтверждённого abort/live-child случая статус остаётся живым и завершается корректно. Контракт `messageRewind` messages-only из `0.1.1` сохранён без изменений. Контракт композиции DSH проверен ранее на базе `0.1.0` в изолированном web-GUI DSH 0.3.0-rc.5; для `0.1.3` повторно проверены сборка и профильные автоматические тесты. **Native-часть Windows — реальные тосты, клик по ним, физическое мигание трея/панели задач и иконка — по-прежнему требует ручной проверки на живом рабочем столе.**
+**Not included or not claimed**
 
-## Содержание
+- Not an OpenCode distribution, fork, plugin, theme port or emulator. No upstream OpenCode code is included or pinned as a dependency, and no upstream UI is restored or reproduced.
+- No tab-based navigation of its own: no top tabs, side or vertical document tabs, or tab groups.
+- Not a whole-app layout: both custom panes live inside DSH's own collapsible sidebar region.
+- Not general OS drag-and-drop; only DSH Files-panel rows dragged into the composer. Rewind never restores files.
+- Not separately installable in 0.1.3: one bundle, one documented install. The pieces are toggled, not installed individually.
+- No verified support for Linux, macOS or a DSH Web product. The documented and tested target is Windows x64 DSH Desktop.
 
-- [Что это](#что-это)
-- [Состав](#состав)
-- [Восемь мастер-тумблеров](#восемь-мастер-тумблеров)
-- [Уведомления](#уведомления)
-- [Форма настроек](#форма-настроек)
-- [Ожидание субагента](#ожидание-субагента)
-- [Установка и локальный тест](#установка-и-локальный-тест)
-- [Разработка и сборка](#разработка-и-сборка)
-- [Архитектура](#архитектура)
-- [Ограничения и известные риски](#ограничения-и-известные-риски)
-- [Лицензии](#лицензии)
+## Why an old-style interface?
 
-## Что это
+The layout keeps the selected project and its sessions side by side in DSH's left sidebar: a narrow project rail with attention markers for working, waiting and unread sessions, and the active project's session list next to it. Inline agent cards keep the delegated task, live status and timer in the conversation; a card can open its child when a local target is resolved (with the caveats below). Dragging from the Files panel lets you drop a Files-panel item directly into the composer. For someone who prefers this compact, dark, classic-style project and session browsing inside DSH, that is the point. No speed or productivity gain has been measured or is promised.
 
-DSH принято расширять отдельными плагинами. Здесь они собраны в один пакет:
+## Features in detail
 
-- **ядро всегда включено** — классический сайдбар OpenCode и его тёмная тема; отдельных тумблеров у ядра нет;
-- **восемь мастер-тумблеров** — `taskAgents`, `rightbarPin`, `compactButton`, `notifications`, `waitForSubagent`, `agentDelegate`, `fileDrag`, `messageRewind`; все по умолчанию **включены**;
-- **тонкие настройки** — в собственной компактной форме внутри Plugin Manager; их можно менять без перезапуска DSH;
-- **один пакет вместо связки плагинов** — один патч для `cordis.patch.yml`, один host-root и один клиентский бандл; дочерние плагины монтируются и снимаются на лету.
+Each optional feature has one master toggle; fine settings live in the package's form. Defaults come from `lib/config.js`; every field and range is in [Settings reference](docs/REFERENCE.md#settings-reference).
 
-Пакет рассчитан на DSH Desktop 0.3.x (в `package.json`: `engines.dsh` — `>=0.3.0-rc.5 <0.4.0-0`, `engines.node` — `>=22`). Часть функций работает только в Windows: мигание трея/панели задач и PowerShell-баннеры уведомлений. Оформление и логика рассчитаны на внутреннюю структуру DSH 0.3.x; после обновлений DSH проверяйте интерфейс заново (см. [«Ограничения и известные риски»](#ограничения-и-известные-риски)).
+### Core: dark theme and two-pane sidebar
 
-## Состав
+Always mounted while the bundle is active.
 
-### Ядро (всегда включено, без тумблеров)
+- **Theme (`dsh-opencode-theme` 0.1.2).** CSS only, scoped to DSH's dark theme (`html body[data-ds-dark-theme]`). It is more than colour tokens: 29 rule blocks — one token block plus 28 dark-scoped rules — set surfaces, borders, composer focus rings, file-row text and icon treatment, hover/focus states, settings-launcher colour, tool/subagent call-card spacing and borders, a grid-column alignment and selection colours. DSH keeps its own layout and components, but its dark-theme colours and several controls are restyled. The light theme is untouched.
+- **Sidebar (`dsh-opencode-classic-sidebar` 0.3.0).** A custom redraw of the DSH sidebar region as two panes: a narrow project rail and the selected project's sessions. It occupies the `sidebar.workspaces` slot and replaces DSH's stock workspace browser. Session actions: pin, mark, rename, fork, copy id, archive; restore from the archive view. Project actions: rename, delete-from-registry (the folder is kept); plus an archive view, subagent genealogy while a child session is open, and attention markers. Plugins and Schedules move into the Windows caption strip. The name is historical; this is the bundle's own UI, not upstream OpenCode's sidebar. Full inventory: [Sidebar and theme](docs/REFERENCE.md#sidebar-and-theme).
+- **Boundaries:** no workspace search, drag-sorting or multi-select. Collapsing DSH leaves DSH's narrow rail, not an always-open overlay. Balance and OpenCode Go chips query external services and appear only when the account or API key is available.
 
-| Компонент | Версия | Что даёт |
+### taskAgents: task tool and agent-call cards
+
+Enabled by default. Adds the OpenCode-style **`task`** tool (its name is fixed) and inline cards for calls to `task`, `subagent`, `subagent_fork`, `send_message` and `delegate_agent` under its default wire name. Cards show a colour-coded agent/type, the task, live status and timer, and expandable details. Agent definitions are markdown files read from `~/.config/opencode/agents` and then `~/.config/opencode/agent`, or from `taskAgents.agentsDirs` when set. `descriptionLimit` defaults to 240.
+
+**Stale-entry and click limits in 0.1.3:**
+
+- The status guard **reduces** false `done`, `running` and `stopped` results. A catalog entry counts as trusted only when its `createdAt` is at or after the call start minus 2000 ms, or, when `createdAt` is unavailable, when activation metadata is present. A previous run's entry created within that roughly 2-second tolerance can still be accepted, so a launch error can still show `done`, `running` or `stopped` from the wrong child. The suite's stale-entry tests use entries 60–120 seconds old and do not exercise this boundary.
+- Clicking a resolved local card opens its child session when available; otherwise the click expands details. The ~2-second tolerance bounds only status trust, not the click target: `canOpen` uses any matching non-external catalog entry regardless of age, so even a stale entry outside the tolerance can remain clickable — a failed or ambiguous card may still show or open a previous child's session. Before a matching local entry resolves, or for external children, clicking only toggles details. Manual click behaviour was not tested on a live desktop in this pass.
+
+Changing `agentDelegate.toolName` from `delegate_agent` leaves the host tool working under the new name, but the static rich-card registration does not follow it. `taskAgents.toolName` is always `task`; `wait` and `waitSubagent` are forced off because waiting belongs to `waitForSubagent`. More: [Agent cards and delegation](docs/REFERENCE.md#agent-cards-and-delegation-in-detail).
+
+### rightbarPin: open the right Files panel automatically
+
+Enabled by default. On entering a session or project, the bundled component opens DSH's right sidebar on the Files page. Its own **Right sidebar pin** option in DSH General Settings (stored in `localStorage` under `dsh-rightbar-pin:enabled`, default on) must also be enabled. It does not close the panel for you. Details: [Right-bar pin](docs/REFERENCE.md#right-bar-pin-in-detail).
+
+### compactButton: a Compact button in the composer
+
+Enabled by default. Adds a **Compact** button to the composer toolbar that invokes DSH's built-in `/compact` command. It is client-only: disabled during an active turn, with a spinner and localized progress/error messages while working. No fine settings. Details: [Compact button](docs/REFERENCE.md#compact-button-in-detail).
+
+### notifications: Windows attention and toasts
+
+Enabled by default.
+
+- **Tray/taskbar attention** (`dsh-tray-flash` 0.5.2) uses Windows APIs and the native `koffi` module. **Flashing is not limited to an unfocused window.** With the defaults (`stopWhenDotsClear: true`, `virtualMainDot: true`, `flashUntilMouseMoves: true`), real or virtual attention dots can start or sustain a flash even while DSH is focused: a focused main-session turn can flash until the pointer moves, the active session changes, the window loses foreground, or `maxFlashSeconds` expires. Real dots outrank the pointer wait and sustain flashing while their report is live, but every flash still ends at the `maxFlashSeconds` deadline (1800 s by default; `0` removes it); when dot reporting is stale or unknown, the focused-window fallback may stop the flash. `onlyWhenUnfocused` is the fallback when dot state is unknown or `stopWhenDotsClear` is off.
+- **Toasts** are controlled by `notifications.showToasts` (default `true`). Only one toast **renderer/engine** is active at a time: **`dsh-notify`** (default) or the locally modified **`dsh-desktop-notifications`** alternative. `dsh-notify` shows its own WPF banner at the bottom right; `theme: 'auto'` follows the DSH palette, so a light DSH theme can produce a light banner. With `popup: false` it uses a native Windows toast instead, and it adds Windows Action Center entries via PowerShell. The alternative tries an Electron notification when hosted in Electron's main process (`useElectron: true`) and otherwise uses a PowerShell-WPF banner. Whenever toasts are enabled, the `dsh-notify` **client transport** (SSE and click routing) is mounted for either renderer; our `notify-bridge` supplies the routes for the alternative. Events, sound, theme, limits and logging are configurable.
+- **Verification gap:** the suite exercises basic tray client dot reporting/cleanup, notify-bridge loopback fence/routes/queues/SSE delivery/heartbeat, and renderer/transport mount selection. Host scheduler/flash rules, native rendering and the real browser `dsh-notify` SSE/click transport are not exercised. Actual Windows toast appearance, sound, click handling, Action Center entries and physical tray/taskbar flashing remain unverified on a live desktop. Full details: [Notifications in detail](docs/REFERENCE.md#notifications-in-detail).
+
+### waitForSubagent: wait for local children
+
+Enabled by default. One always-mounted host adapter holds an activation-shaped tool result until the locally spawned child is idle for `task`, `subagent`, `subagent_fork` and `delegate_agent`. With `waitForDescendants: true` (default), it also waits for working descendants. `maxWaitMs` defaults to `0` (no time limit); `pollIntervalMs` defaults to `1000`.
+
+**Boundaries:** only local children returned as activation-shaped results are covered. External providers, `workflow`, `workflow_ptc`, agent-team tools, `send_message`, `wait_agent` and `list_agents` are not. `maxWaitMs: 0` can deadlock if a child waits for an answer only the blocked parent can give; set a finite limit or cancel the turn. Waiting never cancels the child; turning the toggle off, timing out or cancelling the parent only stops the wait. The child's final answer arrives as the normal completion notice. More: [Subagent waiting in detail](docs/REFERENCE.md#subagent-waiting-in-detail).
+
+### agentDelegate: delegate to DSH Agent Presets
+
+Enabled by default. Adds the host-only **`delegate_agent`** tool, which delegates to a DSH Agent Preset by preset ID or unique display name. The live preset catalogue is added to the system prompt, and the child is started through the fixed `spawn` provider. Its only fine setting is `agentDelegate.toolName` (default `delegate_agent`, editable); the waiter follows the configured name, but the rich card is tied to the default wire name. The tool itself has no client half. Details: [Agent cards and delegation](docs/REFERENCE.md#agent-cards-and-delegation-in-detail).
+
+### fileDrag: drag from the Files panel to the composer
+
+Enabled by default. Drag a file or folder row from DSH's right **Files** panel into the composer. This is not general OS drag-and-drop into DSH. Modes are stored in `localStorage` under `dsh-file-drag:mode`: **`chip`** (default; an inline file card/reference), **`attachment`** (upload as an attachment), and **`mention`** (insert an `@path` mention). Hold **Alt** while dropping for a one-off mention. Folders cannot be attachments; they fall back to a chip or mention. The mode switch is in the vendor's General Settings row, not in this package's form. Turning `fileDrag` off removes active handlers and styles, but the vendor's global `dragend` listener and `globalThis.__dshFileDrag` remain until the page reloads. More: [File drag in detail](docs/REFERENCE.md#file-drag-in-detail).
+
+### messageRewind: destructive and messages-only
+
+Enabled by default. Adds **Edit** and **Roll back** actions to your own messages. **Destructive, messages-only.**
+
+- A rewind or edit first creates a truncated replacement branch; queued prompts inherited from the cut prefix are cleared from the new branch. Once the replacement opens, the normal UI flow asynchronously asks the host to purge the original session log (about 200 ms later). That purge is best-effort: it can remove the log, archive the source as a fallback, or log a failure; deletion is not guaranteed.
+- Rollback **attempts** to put the original text into the replacement composer through DSH's draft API. If the binding or draft API is unavailable, or the call throws, the rollback remains done and the text is not restored; the failure is logged where available.
+- An active turn blocks both actions. Built-in command messages and messages with attachments can be rolled back but not edited. A request already sent to the host can finish after the toggle is switched off, so do not disable mid-operation.
+- **It never restores files on disk or undo external effects** (commands, network calls, databases, deployments). DSH's independent `@deepseek-ai/dsh-workspace-changes` service may keep its own records; `messageRewind` does not depend on it, call it or disable it. Use only on test or disposable sessions. Turn the toggle off if you do not want this behaviour.
+
+Details: [Message rewind in detail](docs/REFERENCE.md#message-rewind-in-detail).
+
+## Old-style UI vs upstream OpenCode V1 and V2
+
+Only narrow facts are compared here; they were checked on **2026-12-26**. V1 quotes were verified in the archived MDX at commit [`e78283a`](https://github.com/anomalyco/opencode/tree/e78283a2217c8c7501c5b45a4687ab1781f8e8c2/services/site/src/docs/v1/content) (the v2.6.7 release commit). The live [V1 archive landing page](https://opencode.ai/v1/docs/) exists, but nested live V1 URLs may redirect to current V2 docs. These are not descriptions of every upstream surface, and this bundle implements none of these upstream interfaces.
+
+| | Upstream OpenCode V1 (archived sources) | Upstream OpenCode V2 line | This bundle (`dsh-opencode-old-ui-experience-ak`) |
+|---|---|---|---|
+| What the sources say (checked 2026-12-26) | Archived `index.mdx` describes OpenCode as a terminal-based interface, desktop app or IDE extension. The archive includes `web.mdx`; `keybinds.mdx` lists `sidebar_toggle`. | The current line spans TUI, Web and Desktop. The latest v2 release listed on 2026-12-26 was `v2.6.7`. | Independent community bundle for DSH Desktop, version `0.1.3`, documented and tested on Windows x64; its versions never refer to OpenCode versions. |
+| Specific dated detail | `tui.mdx` describes a terminal TUI; its `/undo` reverts file changes and says Git is used to manage them. | The `v2.6.0` notes mention top tabs remaining the default and a reworked Navigation/Sidebar layout: Tabs (Top or Side) or the new Sidebar list under Settings → Preferences. | OpenCode-inspired dark theme and custom two-pane project/session sidebar inside DSH's collapsible sidebar. No OpenCode code and no tab interface of its own. |
+| Relationship | None: not bundled, restored or reproduced. | None: not emulated, replaced, or offered as an alternative or downgrade. | Independent project by Anatoliy Kuznetsov, MIT. |
+
+In short, neither upstream line is the template for this bundle. "Old UI" names the OpenCode-inspired dark workspace and compact project/session navigation built here for DSH. The internal package name `dsh-opencode-classic-sidebar` is historical and does not claim to be upstream OpenCode's sidebar. If you want upstream OpenCode itself, use the upstream project. If you want an OpenCode-inspired style inside DSH without downgrading DSH, this bundle is for you.
+
+**Sources.** Archived V1 MDX at `e78283a`: [index.mdx](https://raw.githubusercontent.com/anomalyco/opencode/e78283a2217c8c7501c5b45a4687ab1781f8e8c2/services/site/src/docs/v1/content/index.mdx) · [tui.mdx](https://raw.githubusercontent.com/anomalyco/opencode/e78283a2217c8c7501c5b45a4687ab1781f8e8c2/services/site/src/docs/v1/content/tui.mdx) · [keybinds.mdx](https://raw.githubusercontent.com/anomalyco/opencode/e78283a2217c8c7501c5b45a4687ab1781f8e8c2/services/site/src/docs/v1/content/keybinds.mdx) · [web.mdx](https://raw.githubusercontent.com/anomalyco/opencode/e78283a2217c8c7501c5b45a4687ab1781f8e8c2/services/site/src/docs/v1/content/web.mdx) · [ide.mdx](https://raw.githubusercontent.com/anomalyco/opencode/e78283a2217c8c7501c5b45a4687ab1781f8e8c2/services/site/src/docs/v1/content/ide.mdx). V2: [anomalyco/opencode](https://github.com/anomalyco/opencode), [v2.6.0 release notes](https://github.com/anomalyco/opencode/releases/tag/v2.6.0), [v2.6.7 release](https://github.com/anomalyco/opencode/releases/tag/v2.6.7). Upstream moves quickly; this dated snapshot is context, not a compatibility statement.
+
+## Compatibility
+
+| | Declared or scoped | Observed in an independent rerun on the tagged v0.1.3 source (2026-12-26) |
 |---|---|---|
-| `dsh-opencode-classic-sidebar` | 0.3.0 | Старый сайдбар OpenCode: колонка проектов, список сессий выбранного проекта, маркеры, меню, архив, кнопки в строке заголовка окна, чипы баланса и квоты. |
-| `dsh-opencode-theme` | 0.1.2 | Спокойная тёмная тема OpenCode: почти чёрные серые поверхности, один приглушённый акцент, более плотные радиусы, шрифты Segoe UI Variable Text и Cascadia Mono. Только CSS; правила привязаны к тёмной теме DSH (`html body[data-ds-dark-theme]`), светлую тему DSH плагин не меняет. |
+| DSH | `engines.dsh: >=0.3.0-rc.5 <0.4.0-0` | DSH Desktop **0.3.0-rc.5**, Windows x64 |
+| OS / architecture | Documented and tested target only: Windows x64 | Windows x64 |
+| CLI Node | `engines.node: >=22` | **v24.16.0** — ran `node scripts/build-client.mjs --check`: OK |
+| Full test suite | — | Installed DSH Desktop Electron executable in Node mode: embedded **Node v24.22.3**, **Electron 44.11.5**; **71/71 passed** |
+| Bundle hash | — | `lib/client.js`: 383,596 bytes, SHA-256 `fa49d690c7aa3c942152daa78cce3a23f98e69c1ee37d1d44c092fa5c84ce347` |
 
-В ядро также входят собственные части пакета: host-root `lib/index.js`, клиентский композитор `src/client/root.js`, форма настроек `src/client/settings-form.js` и всегда смонтированный адаптер ожидания `lib/host/waiter/index.js` (при выключенном мастере он ничего не ждёт и пропускает вызовы насквозь).
+- **Two runtimes.** The stock CLI Node v24.16.0 can run the build check but cannot resolve the DSH runtime peers inside `app.asar`; a plain `npm test` with that Node fails in the runtime resolver. The 71-test suite ran only through the installed DSH Electron executable in Node mode, whose embedded Node is v24.22.3 with Electron 44.11.5 — not on stock CLI Node v24.16.0.
+- **Newer DSH builds are not tested.** The declared range is a declaration, not a compatibility guarantee. Sidebar, theme, drag, cards and rewind rely on DSH internals (DOM attributes, slots, client APIs and projections); a newer 0.3.x build may break them. Back up your profile, retest in an isolated profile, and do not assume "latest DSH" works.
+- **Other platforms are unsupported and unverified.** Linux, macOS and a DSH Web product have no evidence of working support. Tray/taskbar flashing and PowerShell/WPF toasts use Windows APIs in any case. `platform: "web"` in the manifest describes the DSH client runtime, not a web edition of DSH.
+- **One bundle only.** Do not keep duplicates of the separate plugins it replaces; see [Desktop profile migration and backup](docs/REFERENCE.md#desktop-profile-migration-and-backup).
 
-#### Что захардкожено внутри classic-sidebar
+## Settings and customization
 
-Возможности ниже входят в `dsh-opencode-classic-sidebar` 0.3.0 как единое целое. В v0.1.1 у них **нет отдельных тумблеров**: отключить их поодиночке нельзя, только ядро целиком (пересборкой/форком). Это не настройки нашего пакета, а поведение вендоренного сайдбара:
+Open the bundle's configuration control in the Plugin Manager row for `dsh-opencode-old-ui-experience-ak`. It appears once the client registers the `plugins.row.config` slot. The bundle has its own form because DSH 0.3.0-rc.5's stock Plugin Manager does not generate a settings page from the `Config` schema. **The bundle's own form is currently labelled in Russian** (for example «Основные функции», «Сохранить», «Сбросить»); this guide gives English translations.
 
-- **Плитки проектов**: плитка `All` (все неархивные сессии всех проектов), по плитке на проект со стабильным оттенком, плитка `+` для добавления проекта через системный диалог выбора папки; активный проект выделен кольцом.
-- **Кнопка «Новая сессия»** на всю ширину между заголовком проекта и списком его сессий; на свёрнутой панели используется штатная кнопка DSH. Брендовая строка DSH скрыта.
-- **Список сессий выбранного проекта**: название и относительное время; закреплённые — выше, отмеченные — жирным, текущая сессия залита.
-- **Дерево субагентов**: пока открыта сессия субагента, под родительской сессией показывается его родословная с отступом; клик открывает транскрипт ребёнка. Постоянного списка субагентов нет.
-- **Маркеры внимания**: кольцо у проекта с открытой сессией, вращающееся кольцо при работе, ускоренный красный пульс при ожидании ответа, зелёная точка у завершённой непросмотренной сессии. Точки есть только у плиток проектов; подсказка плитки `All` суммирует состояние.
-- **Действия с сессиями**: кнопка `…` на строке или правый клик — закрепить/открепить, отметить/снять отметку (локальная закладка), переименовать, форкнуть, скопировать id, архивировать. Восстановление — из представления архива; архивирование не удаляет сессию.
-- **Действия с проектами**: правый клик по плитке или `…` в заголовке — переименовать или удалить проект из реестра (папка на диске сохраняется).
-- **Представление архива**: переключатель в заголовке проекта показывает архивные сессии всех проектов с действием восстановления.
-- **Кнопки в caption strip Windows**: кнопки Plugins и Schedules переносятся из навигации сайдбара в строку заголовка окна рядом с меню приложения; в список навигации они больше не выводятся. На других платформах остаётся штатный список.
-- **Чип баланса**: остаток средств, потрачено сегодня и всего, над строкой настроек. Клик открывает страницу пополнения, Shift+клик принудительно обновляет данные. Источник — вход в аккаунт DeepSeek или `DEEPSEEK_API_KEY`, если аккаунта нет.
-- **Чип OpenCode Go**: доля использованной месячной квоты, лимиты 5 часов и недели, в подсказке — время сброса. Клик открывает консоль OpenCode Go, Shift+клик обновляет. Использует ключ `OPENCODE_GO_API_KEY`; без него чип скрыт. Это проценты лимитов подписки, а не денежный баланс.
+- **Master toggles** sit at the top under «Основные функции» (Main features). Each of the eight booleans applies immediately when clicked, outside the fine-settings draft. All default to `true`.
+- **Fine settings** sit below in collapsible groups: **78 leaf settings — 75 editable and 3 fixed**. Edits collect in a validated draft; «Сохранить» (Save) applies valid changes atomically, and «Сбросить» (Reset) discards unsaved edits back to the last saved values, not factory defaults. If the host rejects a save, the form shows an error and keeps the draft.
+- **Storage:** changes are written as an override for the `opencode-old-ui` row in the profile's `cordis.patch.yml`, not into package files, and survive restarts. Defaults come from [`lib/config.js`](lib/config.js). Unknown nested keys are outside the supported contract; DSH's settings runtime drops them on save.
+- **Fixed fields:** `taskAgents.toolName` is read-only `task` (manual YAML values are ignored by the host). `taskAgents.wait` and `taskAgents.waitSubagent` are always off and shown inactive; waiting is governed by `waitForSubagent`. `agentDelegate.toolName` stays editable.
+- **Live application:** master toggles mount or unmount their parts without a DSH restart, and saved fine settings propagate by subscription. Updating or fully disabling the bundle, or updating DSH itself, may still require an app restart. Settings from old separate plugins are not transferred automatically.
 
-Сайдбар занимает слот `sidebar.workspaces` и заменяет штатный браузер рабочих пространств: поиск, drag-сортировка и мультивыбор штатного браузера в нём не реализованы. Переименование сессии идёт через собственный Host-маршрут сайдбара `/api/dsh-opencode-classic-sidebar/session-rename`.
+Selected defaults: `notifications.showToasts: true`, `notifications.toastEngine: 'dsh-notify'`, `notifications.tray.maxFlashSeconds: 1800`, `notifications.notify.notifyComplete: false`, `notifications.desktop.notifyComplete: false`, `waitForSubagent.maxWaitMs: 0`, `waitForSubagent.waitForDescendants: true`, `waitForSubagent.pollIntervalMs: 1000`, `waitForSubagent.tools: ['task', 'subagent', 'subagent_fork', 'delegate_agent']`, `taskAgents.descriptionLimit: 240`, and `agentDelegate.toolName: 'delegate_agent'`. Every field, range and default is in [Settings reference](docs/REFERENCE.md#settings-reference); sources of truth are [`lib/config.js`](lib/config.js) and [`src/client/settings-form.js`](src/client/settings-form.js) (repository only, not shipped in the tarball).
 
-### Восемь мастер-тумблеров
+## Known limitations
 
-Ключи ниже — это поля верхнего уровня `Config` в `lib/config.js` и одновременно ключи в `cordis.patch.yml` профиля. Все восемь по умолчанию `true`.
+- **Rewind is destructive and on by default.** It replaces the conversation with a truncated branch; in the normal UI flow, after the replacement opens, the client starts asynchronous best-effort cleanup of the original session log. Removal can fail; the host may archive the source instead, or log a warning if neither succeeds. Workspace files and external effects are not restored or undone. Rollback only *attempts* to put the original text back into the composer via DSH's draft API; if the API or binding is unavailable, it is not restored and the rollback still happened. Use only test/disposable sessions; active turns block rewind; commands and attachments can be rolled back but not edited; do not disable mid-operation.
+- **Task-card stale guard and click target are limited.** The ~2-second `createdAt` tolerance bounds only status trust: within it, a previous run's entry can be treated as this call's child and a launch error can show `done`, `running` or `stopped` from the wrong child. The stale tests use entries 60–120 s old and do not cover the boundary. Clicking uses the unfiltered catalog entry regardless of age: a stale entry outside the tolerance can remain clickable even when its card shows failed, so a failed or ambiguous card may still show or open a previous child's session. Before a matching local entry resolves, or for external children, clicking only toggles details. Manual click behaviour was not verified here.
+- **Native notifications are unverified, and automated coverage is narrow.** Tests exercise basic tray client dot reporting/cleanup, notify-bridge loopback fence/routes/queues/SSE delivery/heartbeat, and renderer/transport mount selection. Host `attention.mjs`, `dots.mjs` and `tray.mjs` load transitively via `lib/index.js`, but their scheduler/flash rules, native rendering and the real browser `dsh-notify` SSE/click transport are not exercised. Actual Windows toast appearance, sound, clicks, Action Center entries and physical tray/taskbar flashing remain unverified on a live desktop. `koffi` is native, pinned to `3.3.8`, and needs its build script allowed before the first add.
+- **Focus does not simply silence tray flashing.** With the default `stopWhenDotsClear`, `virtualMainDot` and `flashUntilMouseMoves`, real or virtual dots can flash while DSH is focused. A focused main-session turn can keep flashing until the pointer moves, the active session changes, the window loses foreground, or `maxFlashSeconds` expires. Real dots outrank the pointer wait but remain subject to that deadline; stale or unknown reporting can trigger the focused-window fallback stop. `onlyWhenUnfocused` is a fallback for unknown dot state or when `stopWhenDotsClear` is off.
+- **DSH updates can break the UI.** The sidebar and theme rely on internal DOM attributes and selectors; file-drag relies on Files-row selectors and composer internals; cards and rewind rely on client APIs and projections. Only the Windows x64 DSH Desktop 0.3.0-rc.5 target was exercised. Back up the profile and retest in isolation.
+- **Sidebar omissions.** The custom sidebar replaces DSH's workspace browser and lacks its search, drag-sorting and multi-select. Balance and OpenCode Go chips query external services and appear only when the matching account or API key is available. Collapsing DSH leaves its narrow rail; the sidebar is not persistent or pinned open.
+- **Wait adapter scope.** Only local activation-shaped children are awaited; `maxWaitMs: 0` can deadlock; waiting never cancels the child; external providers, workflow and agent-team tools are not covered. Leave `task-agents` waiting and old `dsh-wait-subagent` wrappers off or removed.
+- **Duplicates and migration.** Old separate bundles (`dsh-opencode-suite`, `dsh-opencode-task-agents`, `dsh-rightbar-pin`, `dsh-compact-button`, `dsh-notify`, `dsh-file-drag`, `dsh-message-rewind`, `dsh-tray-flash`, `dsh-desktop-notifications`, standalone `dsh-opencode-theme`/`dsh-opencode-classic-sidebar`, `dsh-wait-subagent`, old `dsh-agent-delegate`) conflict or duplicate. There is no automatic migration or settings transfer. Do not touch stock `@deepseek-ai/*` or unrelated plugins.
+- **Vendor rough edges.** `dsh-file-drag` leaves an anonymous global `dragend` listener and `globalThis.__dshFileDrag` after it is turned off, until the page reloads; active handlers and style are removed. A full bundle unload or HMR while tray notifications are on can produce a harmless `405` on `DELETE /__tray-flash/dots` in the network/console log; normal OFF→ON toggling is not affected.
+- **Settings and localization.** Only declared schema fields are supported; some actions (updating or fully disabling the package, updating DSH) may need a restart, and a request already sent can finish after its toggle is switched off. The package's own settings form and some strings are Russian-only; there is no English localization of the form in 0.1.3.
+- **Distribution limits.** npm has no published package as of 2026-12-26; only the frozen GitHub Release asset is available. No verified Linux, macOS or DSH Web support. The `v0.1.3` tarball's README and `package.json` description predate the docs cleanup and keep the old wording; its CHANGELOG is an older snapshot. A new patch release is needed for a new tarball or npm publication.
 
-| Ключ | Что включает | Особенности |
-|---|---|---|
-| `taskAgents` | Инструмент `task` (имя зафиксировано) и inline-карточки субагентов в чате для вызовов `subagent`, `subagent_fork`, `task`, `send_message` и `delegate_agent` (дефолтное wire-имя): цветное имя агента, задача, живое состояние и таймер, раскрываемые детали, клик открывает сессию ребёнка. | Определения агентов — markdown-файлы OpenCode из `~/.config/opencode/agents`, затем `~/.config/opencode/agent` (или из своих каталогов `agentsDirs`). Имя инструмента `task` всегда фиксировано: inline-карточки вендора привязаны к этому ключу, поэтому `taskAgents.toolName` в форме только для чтения, а ручные значения в YAML игнорируются. Внутренние `wait` и `waitSubagent` вендора **принудительно выключены** и не являются пользовательскими переключателями: ожиданием управляет мастер `waitForSubagent`. Для `delegate_agent` карточка покрывает дефолтное wire-имя; если `agentDelegate.toolName` переименован в нестандартное значение, host-tool продолжит работать, но client-side rich card по этому имени не зарегистрируется (ограничение текущего статического патча). |
-| `rightbarPin` | При входе в сессию или проект справа автоматически открывается панель Files. | Вендор не закрывает панель. Пока фича включена, он добавляет в General Settings собственную строку «Фиксация правой панели» / «Right sidebar pin» с сохранением в `localStorage` под ключом `dsh-rightbar-pin:enabled` (`'1'`/`'0'`, по умолчанию включено). Чтобы панель открывалась, должны быть включены и мастер, и эта строка вендора. |
-| `compactButton` | Кнопка «Сжать» / «Compact» (`/compact`) в тулбаре поля ввода рядом с элементами управления composer. | Чисто клиентская фича: вызывает штатную команду сжатия DSH; кнопка неактивна во время хода, показывает спиннер и локализованные состояния/ошибки. Собственных тонких настроек нет. |
-| `notifications` | Одна фича уведомлений: **первично** мигание трея и кнопки панели задач; **вторичны** тосты. | Пока мастер включён, мигание работает всегда. Тосты управляются подтумблером `showToasts` (по умолчанию включён), движок ровно один: `dsh-notify` (основной) или `dsh-desktop-notifications` (альтернатива). Оба сразу не включаются. Подробности — в разделе [«Уведомления»](#уведомления). |
-| `waitForSubagent` | Родитель ждёт завершения ребёнка для `task`, `subagent`, `subagent_fork` и `delegate_agent` (только локальный `spawn`). | Один адаптер и один мастер для всех способов вызова. ON — вызов блокируется до завершения локального ребёнка и, по настройке, его потомков; OFF — все четыре вызова асинхронны. `task-agents` всегда монтируется с `wait:false` и `waitSubagent:false`. Подробности и ограничения — в разделе [«Ожидание субагента»](#ожидание-субагента). |
-| `agentDelegate` | Инструмент `delegate_agent`: запуск субагента по Agent Preset из DSH по id или уникальному отображаемому имени; живой каталог пресетов добавляется в системный промпт. | Провайдер зафиксирован — `spawn` (локальный ребёнок); из тонких настроек только `toolName` (по умолчанию `delegate_agent`, редактируется; фактическое имя учитывается единым waiter). Фича host-only, клиентской части и карточек у неё нет. |
-| `fileDrag` | Перетаскивание файлов и папок из панели Files в composer. | Вендорный режим вставки хранится в `localStorage` под ключом `dsh-file-drag:mode`: `chip` (встроенная карточка-ссылка в тексте, по умолчанию), `attachment` (загрузка вложения), `mention` (`@`-путь). Переключатель режима остаётся в General Settings вендора; Alt при перетаскивании временно даёт `@`-путь. |
-| `messageRewind` | Кнопки «Изменить» и «Откатить» у собственных сообщений: правка с переотправкой, откат сообщения и всех следующих ходов **только в переписке/диалоге**. | **Деструктивно, messages-only.** Откат/правка создают усечённую ветку и удаляют журнал исходной сессии. Уже сделанные агентом изменения файлов на диске остаются как есть; внешние эффекты (команды, сеть, БД, деплой и т. п.) не отменяются. Штатный независимый core-сервис `@deepseek-ai/dsh-workspace-changes` может продолжать вести собственные записи сам по себе — `messageRewind` от него не зависит, не вызывает его и не отключает. Обычный откат возвращает исходный текст в composer; правка отправляет исправленный текст. Активный ход блокирует rewind. Используйте только на тестовых/одноразовых сессиях. Тонких настроек у фичи нет; установка `messageRewind:true` — это согласие на её деструктивный характер. |
+The full catalogue is in [Full limitations and known risks](docs/REFERENCE.md#full-limitations-and-known-risks).
 
-Переключатели независимы. Выключение мастера снимает соответствующую host- и/или клиентскую часть; включение возвращает её без перезапуска DSH. Для `waitForSubagent` и `agentDelegate` клиентских частей нет — они работают только на хосте.
+## FAQ
 
-## Уведомления
+### Can I restore the old OpenCode UI?
 
-Уведомления — одна мастер-функция `notifications` с двумя слоями:
+No. This is a separate DSH customization, not an OpenCode rollback or installer. It offers an OpenCode-inspired style — a dark theme and a custom project/session sidebar — for DSH; use the upstream project if you want OpenCode itself.
 
-1. **Первичный слой — мигание.** Пока мастер включён, смонтированы host- и клиентская половины `dsh-tray-flash`. Мигание не зависит от тостов: даже при `showToasts:false` оно остаётся.
-2. **Вторичный слой — тосты.** Подтумблер `showToasts` (по умолчанию `true`) и ровно один движок `toastEngine`:
-   - `dsh-notify` — основной, значение по умолчанию;
-   - `dsh-desktop-notifications` — альтернатива на локально модифицированном снимке.
+### How do I get the legacy OpenCode layout back?
 
-Оба движка одновременно не монтируются. При переключении движка старый сначала полностью снимается (dispose), затем монтируется новый. При `showToasts:false` не монтируется ни один движок тостов, а также не нужен `notify-bridge`; мигание трея продолжает работать.
+There is no single "legacy OpenCode layout" that this restores. Archived V1 docs cover several surfaces (terminal interface, desktop app, IDE extension and Web docs), and this bundle reuses none of their UI or code. In DSH, the old-style look is this bundle's own two-pane project/session sidebar plus dark theme; it will not make the whole window look like an OpenCode desktop app.
 
-### Мигание трея и панели задач (`dsh-tray-flash` 0.5.2)
+### What is the difference between the old OpenCode interface and the new V2 UI?
 
-- Только Windows. Иконка в области уведомлений мигает «как QQ» — исходная иконка чередуется с полностью прозрачной; одновременно мигает кнопка панели задач через `FlashWindowEx`. Если иконка трея недоступна, вендор деградирует до мигания одной панели задач.
-- Поводы: завершение хода, ожидание подтверждения инструмента, вопрос пользователю. Прерванные ходы и сессии субагентов/форков по умолчанию игнорируются.
-- Мигание продолжается, пока в сайдбаре горят точки внимания (жёлтые — ожидание пользователя, зелёные — непросмотренное завершение); для главной сессии вендор использует виртуальную точку непрочитанного. Фокус окна и движение мыши не сбрасывают мигание, пока есть реальные точки.
-- Действующий предохранитель по умолчанию — `maxFlashSeconds: 1800` (30 минут; перенос значения из профиля пользователя). `0` означает «без ограничения по времени».
-- Технически это нативный модуль `koffi` (Win32 FFI), который входит в зависимости пакета. Подробности и тонкие опции — ниже и в форме настроек.
-- Повторное включение уведомлений и очистка точек: клиент tray-flash монтируется через адаптер (расширенный `inject`); при client-only dispose/HMR, когда мастер ещё включён, адаптер отправляет совместимый `DELETE /__tray-flash/dots` с `keepalive:true`, чтобы на живом host не остались устаревшие dots. При выключенных уведомлениях `DELETE` не отправляется (маршрут уже снят, иначе был бы 405), а при реальном уходе страницы (`pagehide`) вендорный обработчик отправляет один `DELETE`. Подробнее — в разделах [«Сборка клиента»](#сборка-клиента) и [«Архитектура»](#архитектура).
+They are versions of a different product. V1's archive lists several surfaces including a terminal interface, desktop app and IDE extension; its TUI page uses Git for `/undo` file changes. V2 is the current line across TUI, Web and Desktop; v2.6.0 notes mention top tabs as the default and a Navigation/Sidebar list. This `0.1.3` package implements none of those upstream interfaces, and its version numbers never refer to OpenCode.
 
-### Тосты: основной движок `dsh-notify` 0.2.0
+### Does this restore the classic left sidebar?
 
-- Host-половина показывает тёмный баннер DSH в правом нижнем углу (собственный WPF-попап; по умолчанию `popup:true`) и добавляет запись в Центр уведомлений Windows через PowerShell-скрипты. Тема баннера — `auto` (как в DSH), `dark` или `light`; звук включён по умолчанию.
-- События по умолчанию: подтверждение, вопрос, ошибка, необходимость входа — уведомляют; завершение задачи (`notifyComplete`), завершение субагентов и workflow, проверочное уведомление при загрузке — выключены.
-- Клиентская половина `dsh-notify` не рисует тосты. Это транспорт: она держит SSE-поток `/__dsh-notify/events` (плюс резервный опрос `/pending`), публикует язык и тему интерфейса через `/__dsh-notify/locale` и по клику на баннер открывает нужную сессию штатным вызовом `uiWorkspace.openSession(sessionId)`.
-- Host-маршруты `/__dsh-notify*` доступны только с loopback и защищены проверкой источника; поток/очередь событий связаны с открытием сессии.
+No upstream sidebar is being restored. It adds a custom two-pane project/session sidebar inside DSH's existing collapsible left sidebar region: a narrow project rail and the selected project's sessions. It is this bundle's own UI and replaces DSH's workspace browser, so stock search, drag-sorting and multi-select are absent.
 
-### Тосты: альтернативный движок `dsh-desktop-notifications` 1.0.0
+### Does it give me a persistent or always-visible pinned-open left sidebar?
 
-- Это host-only снимок из локального профиля пользователя, уже русифицированный. Пакет вендорит его и добавляет собственный **`notify-bridge`** — прослойку совместимости. Подробнее о лицензии и изменениях — в [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-- Доставка идёт по двум путям: сначала встроенное уведомление Electron, если хост работает в главном процессе Electron (`useElectron:true`); иначе PowerShell-WPF-баннер (`toast.ps1`).
-- Действующее значение по умолчанию в нашем пакете: `notifyComplete:false` (перенос пользовательского профиля; в самом вендорном снимке внутренний дефолт был иным, но его перекрывает схема пакета). Остальные события — как у основного движка: подтверждение/вопрос/ошибка/вход включены, субагенты/workflow/проверка при загрузке выключены.
-- **Зачем нужен `notify-bridge`.** Вендорный снимок не содержит собственной клиентской половины и рассчитан на отдельный плагин `dsh-notify-link`. Наш пакет его не монтирует. Пока выбран альтернативный движок и включены тосты, host-root монтирует `notify-bridge`, который:
-  - публикует маркер `%TEMP%\dsh-notify-link.json` с origin GUI, pid, временем, языком/темой интерфейса и путём к словарям локали (их поставляет вендоренный `lib/host/notify/locale`);
-  - принимает клик WPF-баннера на `POST /__dsh-notify-link/open` (а также исходный `POST /__dsh-notify/open`);
-  - поднимает те же loopback-маршруты `/__dsh-notify*`: SSE `/events`, очередь `/pending`, `/locale`, `/beacon`, `/state`; клиентский транспорт `dsh-notify` в браузере один и тот же для обоих движков;
-  - каждые 20 секунд общий heartbeat отправляет каждому активному SSE-потоку комментарий `: ping` (keep-alive) и в том же тике восстанавливает отсутствующий маркер `%TEMP%\dsh-notify-link.json`, если его удалили или он пропал после сбоя, — паритет с heartbeat оригинального host `dsh-notify`;
-  - разрешает сессию по явному `sessionId`, а если его нет — по точному названию или уникальному префиксу названия (длинные заголовки баннер обрезает); при отсутствии подключённого клиента копит событие в очереди до `/pending`.
-- Поэтому клик по баннеру альтернативного движка должен открывать сессию тем же транспортом. Логика моста и очередей покрыта тестами; **реальный вид тостов и клик на живом рабочем столе требуют ручной проверки** (как и у основного движка).
-- Мост работает только на loopback, проверяет заголовок `Host`, отсутствие прокси-заголовков и same-origin `Origin`, сам уведомлений не создаёт и снимается вместе с выключением движка/мастера.
+No. DSH's native collapsible sidebar still owns the region. The custom two panes mount inside it while the bundle is enabled; collapsing DSH leaves its narrow rail, not a fixed overlay. There is no separate always-visible or pinned-open mode.
 
-### Тонкие настройки уведомлений
+### Is this an official OpenCode or DeepSeek project?
 
-В форме они лежат в группе «Уведомления» и разбиты на подгруппы:
+No. It is an unofficial, independent community project by Anatoliy Kuznetsov, not affiliated with, sponsored by, or endorsed by OpenCode, Anomaly or DeepSeek. The package is MIT-licensed; bundled third-party parts are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-| Подгруппа | Полей | Что настраивается |
-|---|---:|---|
-| Общие | 2 | `showToasts`, `toastEngine` |
-| Мигание трея | 15 | `tray.flashCaption`, `onlyWhenUnfocused`, `flashUntilMouseMoves`, `maxFlashSeconds`, `ignoreInterrupted`, `ignoreSubagent`, `flashTimeout`, `flashCount`, `pollIntervalMs`, `allowTestFlash`, `trayBlink`, `trayBlinkIntervalMs`, `stopWhenDotsClear`, `virtualMainDot`, `dotsStaleSeconds` |
-| Тосты dsh-notify | 26 | `notify.appId`, `sound`, `powershellPath`, `popup`, `theme`, `notifyApproval`, `notifyQuestion`, `notifyComplete`, `notifyError`, `notifyAccount`, `notifySubagent`, `notifyWorkflow`, `notifyOnMount`, `onlyRootSessions`, `useSessionTitle`, `stripMarkdown`, `titleMaxChars`, `bodyMaxChars`, `titleCacheTtlMs`, `approvalDelayMs`, `questionDelayMs`, `idleGraceMs`, `dedupeWindowMs`, `logEnabled`, `logPath`, `logMaxBytes` |
-| Тосты desktop-notifications | 25 | `desktop.appId`, `sound`, `useElectron`, `powershellPath` и те же событийные/оформительские/журнальные поля, что у основного движка, включая `desktop.notifyComplete` |
+### Does this work with the latest DSH version?
 
-Обе подгруппы движков видны в форме всегда. Если движок не выбран или тосты выключены, подгруппа помечается как неактивная, но её значения можно заранее изменить — они вступят в силу при переключении движка или включении тостов.
+No newer build is verified. The documented and tested target is Windows x64 with DSH Desktop 0.3.0-rc.5; the manifest declares `>=0.3.0-rc.5 <0.4.0-0`, but newer 0.3.x builds are untested and depend on fragile internals. Try an isolated profile first and expect no guarantee.
 
-## Форма настроек
+### Does this modify DSH itself?
 
-**Где открыть:** Plugin Manager → строка пакета `dsh-opencode-old-ui-experience-ak` → кнопка **«Настроить»**. Кнопка появляется только после того, как клиентский композитор зарегистрировал слот `plugins.row.config` с ключом `dsh-opencode-old-ui-experience-ak#opencode-old-ui`; до этого строка пакета показывает лишь штатные переключатели DSH. Своя форма нужна потому, что штатный Plugin Manager DSH 0.3.0-rc.5 не генерирует страницу из схемы `Config`.
+It installs as a plugin bundle in a DSH profile and runs through DSH's plugin host and client slots; it does not patch installed DSH program files. It hooks DSH UI internals, adds the native `koffi` dependency through pnpm, and writes overrides to the profile's `cordis.patch.yml`. Back up the profile and expect DSH updates to affect compatibility.
 
-**Мастер-тумблеры сверху.** Восемь переключателей «Основные функции» расположены вверху формы. Каждый применяется сразу при щелчке (независимо от черновика тонких настроек): форма записывает новый булев флаг и показывает состояние сохранения/ошибки. По умолчанию все включены.
+### Is this a theme or a complete interface customization bundle?
 
-**Тонкие настройки ниже** — в свёрнутых группах `details`; раскройте нужную. Всего в форме 78 полей (листьев объявленной схемы); редактируемых тонких настроек — 75, ещё 3 фиксированы и не редактируются:
+More than a theme, less than a full interface replacement. The always-on core is a dark theme plus a custom two-pane project/session sidebar; eight optional toggles add the features above. DSH keeps its own layout and components, while the theme restyles its dark colours and some controls.
 
-| Группа | Полей | Содержимое |
-|---|---:|---|
-| Task-агенты | 5 | `taskAgents.agentsDirs` (список каталогов, по одному в строке), `descriptionLimit`; `toolName` показан **неактивным, только для чтения** со значением `task` и пометкой «Фиксировано»; `wait` и `waitSubagent` показаны **неактивными** с пометкой «Всегда выкл.» и пояснением, что ожиданием управляет мастер `waitForSubagent` |
-| Уведомления | 68 | подгруппы «Общие», «Мигание трея», «Тосты dsh-notify», «Тосты desktop-notifications» (см. таблицу выше) |
-| Ожидание субагента | 4 | `waitForSubagent.maxWaitMs`, `waitForDescendants`, `tools`, `pollIntervalMs` |
-| Агент-делегат | 1 | `agentDelegate.toolName`; провайдер `spawn` зафиксирован и в форме не настраивается |
+### Can I use old OpenCode workflows without downgrading DSH?
 
-**Фиксированные поля.** `taskAgents.toolName` всегда равно `task` и показывается неактивным/только для чтения с бейджем «Фиксировано»: inline-карточки task-agents привязаны к имени `task`. Host игнорирует ручные значения `options.taskAgents.toolName` в YAML и всегда регистрирует `task`. Поля `taskAgents.wait` и `waitSubagent` показаны как «Всегда выкл.» — ожиданием управляет мастер `waitForSubagent`. `agentDelegate.toolName` остаётся редактируемым, и его значение учитывается единым waiter.
+You keep your DSH version, but this is not an OpenCode compatibility layer. It offers OpenCode-inspired affordances inside DSH — project tiles and sessions, inline agent cards, a Compact button, message edit/rollback — not OpenCode's app, commands, configuration, the V1 TUI's Git-backed `/undo`, or V2's navigation.
 
-**Контракт — только объявленная схема.** Объявленные в схеме поля сохраняются. Если во входном снимке `options` окажутся неизвестные вложенные ключи, форма может показать для них generic-контролы, но сохранение таких полей не обещается: runtime `SettingsForms` отбрасывает неизвестные вложенные поля при сохранении. Для v0.1.1 поддерживаемый контракт — только поля, объявленные в схеме.
+### Does rewind undo files?
 
-Список всех полей, типов, границ и значений по умолчанию — единственный источник истины — [`lib/config.js`](lib/config.js) (входит в npm-архив); подписи и подсказки формы — в `src/client/settings-form.js` (файл только исходного репозитория, в npm-архив не входит).
+No. `messageRewind` is messages-only: it creates a truncated replacement branch and then normally starts asynchronous, best-effort cleanup of the source session log (it may archive the source or log a failure instead; deletion is not guaranteed), and it never restores workspace files or external effects. It also only attempts to restore the draft text via DSH's draft API — not guaranteed; see [Message rewind](docs/REFERENCE.md#message-rewind-in-detail).
 
-**Черновик и сохранение.** Правки тонких настроек накапливаются в локальном черновике: форма подсвечивает несохранённые изменения и показывает их число у группы/подгруппы, проверяет типы и диапазоны. Кнопка **«Сохранить»** применяет все валидные изменения одним атомарным `mutate`; при ошибке валидации сохранение недоступно. Кнопка **«Сбросить»** отменяет несохранённые правки черновика и возвращает показанные значения к последним сохранённым — это не сброс к заводским настройкам. Если хост отклонил запись (например, настройки уже изменились в другом месте), форма покажет ошибку и сохранит черновик. Мастер-тумблеры в черновик не входят.
+### Which agents get rich cards?
 
-**Где хранятся значения.** Изменения пишутся в **профильный** `cordis.patch.yml` как override строки `opencode-old-ui` (не в файлы пакета) и переживают перезапуск DSH. Значения по умолчанию задаёт схема пакета. Ключевые из них:
+With `taskAgents` on, calls to `task` (the bundle's OpenCode-style task tool), `subagent`, `subagent_fork`, `send_message` and `delegate_agent` under its default wire name get inline cards. A custom `agentDelegate.toolName` still works for the host tool but loses the card; `taskAgents.toolName` is fixed to `task`. Status and click-target limits apply as described under [Known limitations](#known-limitations).
 
-- все 8 мастер-тумблеров — `true`;
-- `notifications.showToasts:true`, `toastEngine:'dsh-notify'`, `tray.maxFlashSeconds:1800`, `notify.notifyComplete:false`, `desktop.notifyComplete:false`;
-- `waitForSubagent.maxWaitMs:0` (ждать без ограничения), `waitForDescendants:true`, `pollIntervalMs:1000`, `tools:['task','subagent','subagent_fork','delegate_agent']`;
-- `taskAgents.toolName:'task'` (фиксировано, только чтение; host всегда регистрирует `task`), `descriptionLimit:240`; `agentDelegate.toolName:'delegate_agent'` (редактируемое, учитывается waiter).
+### Is it on npm?
 
-**Применение без перезапуска.** Мастера и объект `options` объявлены volatile; после сохранения DSH рассылает обновление, и:
+Not as of 2026-12-26: a registry lookup returned HTTP 404. Use the GitHub Release asset; no publication date is promised.
 
-- клиент и хост получают новые значения по подписке;
-- мастер-тумблеры сразу монтируют/снимают нужные дочерние плагины (и в браузере, и на хосте);
-- изменение тонкой опции пересобирает только затронутый дочерний плагин, а `waitForSubagent` читает свои опции в момент вызова;
-- глобальное отключение или обновление самого пакета, а также обновление DSH могут потребовать перезапуска приложения.
+### Can I install pieces separately?
 
-## Ожидание субагента
+No documented separate installation exists for 0.1.3. It ships as one bundle; eight master toggles switch optional parts on or off. Core theme and sidebar have no separate toggle — disable the whole bundle to remove them.
 
-Мастер `waitForSubagent` — один переключатель для всех способов запустить ребёнка. Его реализует собственный адаптер [`lib/host/waiter/index.js`](lib/host/waiter/index.js) (развитие идеи `dsh-wait-subagent`), всегда смонтированный как один слушатель `tools/execute`; мастер-флаг читается на каждом вызове, поэтому OFF→ON не создаёт второй обёртки.
+### Is there a light theme?
 
-| Инструмент | Когда `waitForSubagent` включён | Когда выключен |
-|---|---|---|
-| `task` (opencode-агенты; имя инструмента всегда `task`) | `task-agents` смонтирован с принудительными `wait:false`, `waitSubagent:false`; инструмент сразу возвращает активацию, а адаптер держит результат до завершения ребёнка | Возвращает активацию сразу |
-| `subagent` (встроенный DSH) | Сам инструмент асинхронен; адаптер ждёт локального ребёнка и возвращает тот же результат | Асинхронен как обычно |
-| `subagent_fork` (встроенный DSH) | То же: ожидает локального ребёнка-форк | Асинхронен как обычно |
-| `delegate_agent` (наш пакет) | Провайдер `spawn` создаёт локального ребёнка; адаптер ждёт его | Асинхронен как обычно |
+No. The bundled theme applies only under DSH's dark theme and leaves DSH's light theme unstyled; it has no light variant. The `dsh-notify` banner theme is a separate setting that follows DSH by default.
 
-**Что значит «ждёт».** Адаптер перехватывает результат инструмента, имеющий форму `{ kind: 'activation', name: '<имя ребёнка>' }`, находит локального агента по имени и удерживает возврат инструмента родителю, пока прямой ребёнок не станет idle. При `waitForDescendants:true` (по умолчанию) он также ждёт запущенных потомков: проверяет их занятость по статусу локального агента с интервалом `pollIntervalMs` и выходит после двух подряд чистых проверок; idle-резидентные «припаркованные» потомки ожидание не держат. Исходный объект результата инструмента не изменяется. Финальный ответ/ошибка ребёнка приходит родителю обычным completion notice, а не подменяет результат вызова.
+### Are top or vertical tabs included?
 
-**Тонкие настройки `waitForSubagent`:**
+No. The bundle adds no tab-based UI of its own: no top tabs, side or vertical document tabs, or tab groups. Its core navigation is the two-pane project/session sidebar inside DSH's collapsible sidebar; upstream tab and navigation work is unrelated.
 
-- `maxWaitMs` (по умолчанию `0`) — бюджет ожидания в миллисекундах на весь вызов, включая опрос потомков. `0` — ждать без ограничения. При истечении бюджета адаптер просто перестаёт ждать и возвращает исходную активацию.
-- `waitForDescendants` (по умолчанию `true`) — ждать также потомков ребёнка.
-- `pollIntervalMs` (по умолчанию `1000`, диапазон 10–60000) — период перепроверки занятости потомков.
-- `tools` — имена инструментов, для которых разрешено ожидание. Базовые `task`, `subagent`, `subagent_fork`, `delegate_agent`, а также настроенное имя `agentDelegate.toolName` добавляются автоматически (имя `task` фиксировано); список можно дополнить своими именами. Значение `*` разрешает любой инструмент, возвращающий activation-результат (инструменты другой формы всё равно игнорируются).
+## Upstream, provenance, and attribution
 
-**Ограничения и риски:**
+- **Independent community project; no OpenCode code or affiliation.** Not a GitHub fork or redistribution of OpenCode, and not affiliated with, sponsored by or endorsed by OpenCode, Anomaly or DeepSeek. It contains no upstream OpenCode files and pins no OpenCode version or commit as vendored source; the archive commit cited above is only a dated documentation reference. "OpenCode-like" in code and "OpenCode-inspired" in these docs describe style only; internal names such as `dsh-opencode-classic-sidebar` are historical and do not claim upstream restoration.
+- **Own code.** The original parts — host root, configuration schema, unified wait adapter, notification bridge, client composer, settings form, build generator and documentation — are © 2026 Anatoliy Kuznetsov under MIT. The package licence text is [LICENSE](LICENSE).
+- **Bundled DSH components.** Author-owned: `dsh-opencode-classic-sidebar` 0.3.0, `dsh-opencode-theme` 0.1.2, `dsh-opencode-task-agents` 0.2.3, `dsh-rightbar-pin` 0.1.0, `dsh-compact-button` 0.1.0, `dsh-notify` 0.2.0, `dsh-agent-delegate` 0.1.0, and the unified waiter (the author's own adapter developed from the idea of `dsh-wait-subagent`; that original code is not vendored). External MIT components: `dsh-tray-flash` 0.5.2, `dsh-file-drag` 0.4.1, `dsh-message-rewind` 1.7.5 and `dsh-desktop-notifications` 1.0.0.
+- **Disclosed local changes.** `dsh-message-rewind` is a local messages-only fork of its snapshot; `dsh-opencode-classic-sidebar` differs only by comment-path sanitisation. Generated patches apply to the embedded copies for `dsh-tray-flash` (tray cleanup) and `dsh-opencode-task-agents` (delegate card/status); raw snapshots stay unchanged. Several vendored host files were modified. The manifest records nine DSH client snapshots — seven unchanged raw and two locally modified — with SHA-256 and modification records. None is OpenCode code.
+- **Full record.** Component versions, copyright lines, changed files and MIT texts: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), which is authoritative over any summary here.
 
-- Ожидаются только **локальные** дети, у которых есть живой локальный агент. Внешние provider-агенты (без локального `Agent`) не ожидаются: адаптер возвращает результат сразу. У `delegate_agent` провайдер жёстко `spawn`; у `task`/`subagent` внешние маршруты также вне гарантии.
-- Покрываются только инструменты, возвращающие activation-shape. `workflow`, `workflow_ptc`, agent-team и другие инструменты иной формы (а также `send_message`, `wait_agent`, `list_agents`) не перехватываются даже при `*`.
-- `maxWaitMs:0` — бесконечное ожидание. Если ребёнок ждёт действия от заблокированного родителя (например, ответа на вопрос, адресованный только родителю), возможна **взаимная блокировка**. Задайте конечный `maxWaitMs` или отмените ход.
-- Ожидание **не отменяет ребёнка**: при выключении мастера, отмене родителя, таймауте или выгрузке плагина снимается только ожидание, а дочерняя работа продолжается. Выключение мастера во время уже идущего ожидания будит его в течение короткого опроса (около 10 мс в реализации) и возвращает исходный результат; новый ON снова ждёт ровно один раз.
-- Ожидание происходит внутри вызова инструмента: родитель не может параллельно выполнять другую работу, пока ждёт. Если каталог показывает потомков, после того как прямой ребёнок стал idle, добавляется опрос с интервалом `pollIntervalMs`; для выхода нужны две подряд чистые проверки (при пустом каталоге потомков ожидание не задерживается).
-- Если `listDescendants()` возвращает диагностическую строку (`kind: 'diagnostic'` — ветка каталога повреждена, недоступна или не поддерживается), она не считается чистой проверкой. Адаптер один раз на пару id/причина пишет предупреждение: ветка с живым локальным агентом в статусе `running` считается занятой и ожидается (в пределах `maxWaitMs`), а неизвестная ветка без работающего локального агента приводит к fail-open — ожидание завершается с предупреждением, чтобы не висеть вечно при `maxWaitMs:0`. Уже известная работающая работа при этом доожидается.
-- Если у `task-agents` или отдельного `dsh-wait-subagent` остались собственные ожидания, получится двойное ожидание или нарушение OFF. Наш пакет всегда форсирует `wait:false`/`waitSubagent:false` у вендорного `task-agents`; старые обёртки в профиле нужно убрать.
+## License and contributing
 
-## Установка и локальный тест
+This package is released under the [MIT License](LICENSE), © 2026 Anatoliy Kuznetsov. Bundled components remain under their own MIT licences and copyrights; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-### Что нужно
-
-- Windows с установленным **DSH Desktop 0.3.x** (контракт проверялся на DSH 0.3.0-rc.5; в манифесте пакета допустимый диапазон — `>=0.3.0-rc.5 <0.4.0-0`);
-- **Node.js >= 22** и npm или pnpm — для сборки, упаковки и запуска тестов;
-- для установки плагина в профиль — сам DSH и его CLI/Plugin Manager.
-
-`koffi` — настоящая runtime-зависимость пакета (нативный Win32-модуль для трея). В `package.json` она зафиксирована **точно — `koffi` `3.3.8`**, без диапазона `^`/`~`: так версия совпадает с уже разрешённой `koffi@3.3.8` в боевом desktop-профиле и сборка воспроизводимее. Host-импорты `@deepseek-ai/schemastery` и `@deepseek-ai/dsh-tools` объявлены как peer-зависимости и **удовлетворяются установленным runtime DSH**; не устанавливайте их из npm и не заменяйте своими копиями. В `package.json` нет `devDependencies`: для `npm run build:client` и тестов `npm install` не нужен.
-
-### Установить из npm или GitHub
-
-Команды ниже относятся к опубликованному релизу (после публикации этого пакета; сами команды не означают, что пакет уже опубликован в npm). Синтаксис CLI DSH 0.3.0-rc.5: `--profile <name>` указывается **до** аргументов pnpm.
-
-```powershell
-# npm (после публикации)
-dsh plugin --profile <profile> add dsh-opencode-old-ui-experience-ak@0.1.3
-
-# GitHub (опционально можно указать ref, например #v0.1.3)
-dsh plugin --profile <profile> add github:kuznecov-anatoliy/dsh-opencode-old-ui-experience-ak
-```
-
-Для локального tarball используйте форму из раздела «Поставить в изолированный профиль» ниже. При блокировке build-скриптов pnpm действует примечание про `allowBuilds` ниже (разрешение нужно задать до первого `add`; при необходимости разрешите точный ключ из сообщения pnpm/DSH в `allowBuilds` профиля).
-
-### Собрать локальный tgz
-
-Из корня репозитория в PowerShell:
-
-```powershell
-npm run build:client
-npm pack
-```
-
-В корне репозитория появится `dsh-opencode-old-ui-experience-ak-0.1.3.tgz` — его и ставьте в тестовый профиль. `npm pack` собирает только локальный tarball и не публикует пакет. При упаковке автоматически запускается `prepack` → `node scripts/build-client.mjs --check`: если `lib/client.js` отсутствует или устарел относительно `src/client/**`, `vendor/client/**` либо деклараций патчей, упаковка остановится с ошибкой и не выпустит устаревший бандл. После правок исходников сначала `npm run build:client`, затем `npm pack`.
-
-### Поставить в изолированный профиль
-
-Ниже `dsh` — CLI **установленного** DSH 0.3.x. Глобальная команда `dsh` не гарантированно есть в `PATH`: в DSH Desktop установка обычно идёт через Plugin Manager или CLI установленного DSH (при необходимости вызывайте его напрямую, а не полагайтесь на команду из `PATH`). Для npm/GitHub используйте команды из раздела «Установить из npm или GitHub» выше; локальная форма для tgz проверена в спайке:
-
-```powershell
-$testProfile = 'old-ui-test'
-dsh plugin --profile $testProfile add .\dsh-opencode-old-ui-experience-ak-0.1.3.tgz
-```
-
-CLI сам добавляет пакет в `dsh.profile.bundles` тестового профиля и устанавливает tgz в его `node_modules`. Затем запустите DSH на этом профиле (или отдельном `DSH_HOME`) и проверьте Plugin Manager. Боевой desktop-профиль при таком тесте не затрагивается.
-
-**`koffi` и `allowBuilds`: разрешение нужно задать до первого `add`.** `koffi` — нативный модуль; его версия зафиксирована точно — `koffi` `3.3.8`. В чистом изолированном профиле без разрешения build-скриптов первый `dsh plugin --profile <profile> add <tgz>` завершается с **exit 1**:
-
-```text
-ERR_PNPM_IGNORED_BUILDS: Ignored build scripts: koffi@3.3.8
-```
-
-При этом зависимость в `package.json` профиля уже записывается, но native `koffi.node` не собирается, а пакет **не регистрируется** в `dsh.profile.bundles`. Поэтому до первого `add` добавьте разрешение в `pnpm-workspace.yaml` изолированного профиля:
-
-```yaml
-allowBuilds:
-  koffi@3.3.8: true
-```
-
-В чистом профиле с этой настройкой, заданной **до первого `add`**, установка завершается с **exit 0**: koffi install Done, native-модуль `@koromix/koffi-win32-x64/win32_x64/koffi.node` установлен, пакет появляется в `dsh.profile.bundles`. Именно так pin `koffi@3.3.8` проверен в чистом изолированном профиле; в боевом desktop-профиле проекта `allowBuilds` для `koffi@3.3.8` уже был задан ранее.
-
-**Если первый `add` уже упал без `allowBuilds`.** Простой повтор той же команды после добавления разрешения может вернуть **exit 0** и даже собрать koffi, но **не зарегистрировать bundle**: DSH видит зависимость уже существовавшей. Надёжный путь — пересоздать чистый изолированный профиль (новый `DSH_HOME`) с `allowBuilds: koffi@3.3.8: true` до первого `add` либо добавить bundle в профиль вручную поддерживаемым вашей сборкой DSH способом. После установки проверьте, что `dsh-opencode-old-ui-experience-ak` есть в `dsh.profile.bundles`, а `koffi.node` присутствует. Синтаксис `allowBuilds` зависит от версии pnpm — сверяйтесь с подсказкой установщика и документацией вашей версии pnpm.
-
-### Боевой desktop-профиль: рекомендации, а не автоматическая миграция
-
-> **Внимание.** Автоматической миграции с девяти старых плагинов в v0.1.1 нет. Нельзя одновременно держать старые дубли и этот пакет: два сайдбара/темы, два движка тостов, два `delegate_agent` или две обёртки ожидания конфликтуют. Сначала протестируйте пакет в отдельном профиле. Финальный перечень дублей зависит от вашего профиля.
-
-Рекомендуемый порядок:
-
-1. **Проверьте изолированный тестовый профиль**: загрузку без ошибок композиции, форму, мастер-тумблеры, мигание/тосты на живом рабочем столе. Убедитесь, что вам подходит поведение деструктивной перемотки сообщений (messages-only: переписка откатывается, файлы на диске и внешние эффекты не откатываются).
-2. **Полностью закройте DSH Desktop** и сделайте полный бэкап профиля `%USERPROFILE%\.dsh\profiles\desktop` (включая `node_modules`, `package.json`, `cordis.patch.yml`, lock- и workspace-файлы) в место вне каталога `profiles`. Без закрытого приложения и копии не меняйте боевой профиль.
-3. **Уберите из профиля старые плагины, дублирующие этот пакет.** В эталонном профиле это были:
-   - `dsh-opencode-suite` (мета-пакет, который подключает старую тему и старый classic-sidebar);
-   - `dsh-opencode-task-agents`, `dsh-rightbar-pin`, `dsh-compact-button`, `dsh-notify`;
-   - `dsh-file-drag`, `dsh-message-rewind`, `dsh-tray-flash`, `dsh-desktop-notifications`.
-
-   Убирайте их из списка bundles и зависимостей так, как это поддерживает ваша сборка DSH/Plugin Manager. Если `dsh-opencode-theme` или `dsh-opencode-classic-sidebar` подключены отдельными строками, их тоже нужно убрать: наша тема и наш сайдбар уже внутри ядра пакета. Если отдельно подключены `dsh-wait-subagent` или старый `dsh-agent-delegate` — они тоже дублируют наш функционал. **Не трогайте** штатные `@deepseek-ai/*` и плагины, не дублирующие этот пакет (в эталонном профиле, например, оставались `dsh-proxy-config`, `dsh-memories`, `dsh-oc-presets`, `dsh-push-notify-ru`, `dsh-design`, `dsh-ui-ux-pro-max`). Точный состав сверяйте с `dsh.profile.bundles`, `dependencies` в `package.json` профиля и с `cordis.patch.yml`.
-4. **Установите `dsh-opencode-old-ui-experience-ak`** в desktop-профиль штатным для вашей сборки способом и включите его. Для npm/GitHub используйте команды из раздела «Установить из npm или GitHub»; для локального tgz используйте CLI установленного DSH, если ваша сборка поддерживает установку в закрытый desktop-профиль, иначе — штатный Plugin Manager.
-5. **Перенесите значимые настройки вручную.** Автоматического переноса нет. Часть ваших значений уже заложена в дефолты схемы: `tray.maxFlashSeconds:1800`, `desktop.notifyComplete:false`. Остальные отличавшиеся опции старой связки (например, порог/поведение трея, события тостов, каталоги task-агентов) задайте в форме пакета; старые override-строки `tray-flash`, `desktop-notifications` и т. п. к строке `opencode-old-ui` не применяются.
-6. **Проверьте результат** в живом DSH: сайдбар и тему, каждый включённый тумблер, отсутствие старых строк в Plugin Manager, уведомления. **Откат:** закройте DSH, восстановите сохранённый профиль из бэкапа и перезапустите приложение.
-
-## Разработка и сборка
-
-Структура исходников:
-
-```text
-package.json                  манифест DSH-пакета (bundle.patch, dsh.client, exports, scripts)
-cordis.patch.yml              единственная строка: id opencode-old-ui -> name пакета
-lib/config.js                 каноническая схема Config, MASTER_KEYS, defaultOptions
-lib/index.js                  host-root: композиция дочерних Cordis-плагинов
-lib/host/                     вендорные host-половины, наш waiter/ и notify-bridge/
-src/client/root.js            авторский клиентский композитор
-src/client/settings-form.js   авторская форма настроек (React из runtime)
-vendor/client/                7 неизменённых raw-снимков client.js + 2 локально модифицированных snapshot (message-rewind, classic-sidebar) + manifest.json с SHA-256/localModifications
-scripts/build-client.mjs      детерминированная сборка lib/client.js без внешних зависимостей
-lib/client.js                 СГЕНЕРИРОВАННЫЙ бандл — не редактировать вручную
-tests/                        node:test контрактные и модульные тесты
-```
-
-Каталоги `src/`, `vendor/`, `scripts/` и `tests/` относятся к исходному репозиторию (dev-only) и в npm-архив не входят; в npm-архив попадают `lib/**`, `cordis.patch.yml`, `package.json` и документы, перечисленные в `files`.
-
-### Сборка клиента
-
-```powershell
-npm run build:client                 # node scripts/build-client.mjs -> lib/client.js
-node scripts/build-client.mjs --check  # пересобрать в памяти и сравнить с lib/client.js байт-в-байт
-```
-
-Скрипт использует только встроенные модули Node >= 22, без esbuild и внешних зависимостей. Он проверяет `vendor/client/manifest.json` и SHA-256 каждого снимка (7 неизменённых raw + 2 локально модифицированных: message-rewind — messages-only, classic-sidebar — санитизирован только комментарий-пример пути), нормализует переводы строк, применяет к встраиваемой копии объявленные в манифесте поведенческие патчи (`generatedPatches`; их реализации — `VENDOR_GENERATED_PATCHES` в генераторе), заменяет ровно один вызов `window.__ModuleLoader__.load(` в каждом вендорном файле на внутренний `__dshRegister(` и встраивает исходники как JS-код в единственную фабрику `window.__ModuleLoader__.load({ id: 'dsh-opencode-old-ui-experience-ak', ... })`. Для локально модифицированных снимков манифест задаёт `locallyModified`/`localModifications`; генератор валидирует их и печатает в заголовке бандла строки локальных модификаций, в том числе `dsh-opencode-classic-sidebar@0.3.0 snapshot:classic-sidebar/client.js local-modifications:sanitize-comment-path-example` и `dsh-message-rewind@1.7.5 snapshot:message-rewind/client.js local-modifications:messages-only-dialog-rewind`. `react` остаётся внешним и берётся из runtime DSH. Сборка детерминированная; результат печатает SHA-256 и пишется атомарно. `--check` собирает бандл в памяти, сравнивает с `lib/client.js` байт-в-байт и завершается с ненулевым кодом, если файл отсутствует или устарел.
-
-**Поведенческий патч tray-flash.** Сейчас объявлен один такой патч — `tray-clear-on-pagehide-only` для `dsh-tray-flash` 0.5.2. В сгенерированном `lib/client.js` вызов `clearOnUnload()` перенесён из cleanup плагина в отдельный обработчик `pagehide` (`clearOnPageHide = () => clearOnUnload()`): при выключении уведомлений host уже снимает маршрут `/__tray-flash/dots`, поэтому прежний `DELETE` из cleanup давал 405 в консоли. Теперь при `notifications:false` cleanup вендора `DELETE` не отправляет; при реальном уходе страницы (`pagehide`) вендорный обработчик отправляет один `DELETE`. Очистку устаревших точек при client-only dispose/HMR (когда мастер ещё включён и host tray жив) выполняет адаптер в `src/client/root.js`.
-
-Патч проверяется **fail-closed**. До применения генератор считает все вхождения идентификатора `clearOnUnload` во всём тексте снимка: должно быть ровно 2 вхождения (1 объявление `function clearOnUnload(` + 1 вызов), и ожидаемый текстовый блок должен совпасть ровно один раз. После применения снова проверяется ровно 2 вхождения (1 объявление + 1 вызов), а единственный вызов обязан находиться в `pagehide`-обработчике (`const clearOnPageHide = () => clearOnUnload()`). Если в обновлённом снимке появится дополнительное объявление или вызов, сборка останавливается с ошибкой, а не оставляет старый cleanup. Raw-файл `vendor/client/tray-flash/client.js` и его SHA-256 не изменены — патч применяется только к встраиваемой копии и декларирован в `vendor/client/manifest.json` (`generatedPatches`).
-
-**Поведенческий патч task-agents (`delegate-agent-card-and-live-status`).** Второй патч генерируется для `dsh-opencode-task-agents` 0.2.3: он регистрирует тот же `Card` под wire-ключом `delegate_agent`, читает тип агента из `args.agent`/`meta.agent` (не ломая `send_message`, где `agent` — целевой ребёнок), и подавляет ложный `failed` только когда ошибка tool-result родителя совпадает с живым или уже наблюдавшимся ребёнком (`entry`/`timing`). Реальная ошибка запуска без наблюдаемого ребёнка остаётся `failed`. Raw-снимок `vendor/client/task-agents/client.js` и его SHA-256 не меняются.
-
-Сами raw-снимки в `vendor/client` не модифицируются вручную без обновления манифеста; изменение байтов снимка требует обновить SHA-256 и, для намеренного форка, явно задать `locallyModified`/`localModifications` в манифесте. Поведенческие патчи для raw-снимков не редактируют файлы вендоров, а применяются генератором по явной декларации. Форма и root также встраиваются в `lib/client.js` при сборке — правьте `src/client/*.js`, затем пересобирайте.
-
-### Тесты
-
-```powershell
-npm test                           # package.json: node --test tests/*.test.mjs
-node --test tests/*.test.mjs       # то же напрямую
-```
-
-**Важно про Node.** Новые функциональные наборы `host-message-rewind.test.mjs` и `client-message-rewind.test.mjs` самодостаточны и запускаются обычным Node >= 22 (`node --test tests/host-message-rewind.test.mjs tests/client-message-rewind.test.mjs`). Остальные наборы подгружают настоящий runtime установленного DSH: `@deepseek-ai/schemastery`, `@deepseek-ai/dsh-tools` и Cordis. Обычный (stock) Node.js, который не умеет читать внутри `app.asar`, на общем `npm test` падает в `tests/helpers/runtime.mjs` с ошибкой «DSH runtime node_modules not found» — **это ожидаемо, а не баг пакета**. Запускайте общие тесты Node-режимом исполняемого файла установленного DSH Desktop (`ELECTRON_RUN_AS_NODE=1`). Пример для стандартной пользовательской установки:
-
-```powershell
-$env:ELECTRON_RUN_AS_NODE = '1'
-$dshExe = "$env:LOCALAPPDATA\Programs\DeepSeek Harness\DeepSeek Harness.exe"
-$testFiles = (Get-ChildItem .\tests\*.test.mjs).FullName
-& $dshExe --test $testFiles 2>&1 | Out-Host
-Write-Output ("exit code: $LASTEXITCODE")
-Remove-Item Env:ELECTRON_RUN_AS_NODE
-```
-
-Конвейер `2>&1 | Out-Host` нужен, чтобы PowerShell дождался GUI-приложения и показал его вывод; код возврата остаётся в `$LASTEXITCODE`. Если DSH Desktop установлен в другое место, поправьте `$dshExe`. Для обычного Node с распакованным runtime можно указать `DSH_RUNTIME_MODULES` (или `DSH_RUNTIME_DIR`); для теста адаптера путь к entry Cordis задаётся `DSH_CORDIS_ENTRY`. Это модульные и контрактные проверки в Node; они не заменяют ручной тест живого GUI, реального трея, PowerShell-тостов и клика по ним на рабочем столе.
-
-Наборы в `tests/`:
-
-- `client-contract.test.mjs` — контракт собранного клиентского бандла: один внешний loader-вызов, ленивая материализация фабрик, live-монтирование/снятие, матрица уведомлений, регрессия tray remount (адаптер с `uiSession.sessionStatus`), lifecycle очистки tray (OFF подавляет `DELETE`; HMR при включённом мастере шлёт один keepalive `DELETE`; `pagehide` дедуплицируется; слушатели не текут), fail-closed guard генератора для `clearOnUnload`, гонки и отказоустойчивость;
-- `form-settings.test.mjs` — регистрация формы в слоте, покрытие всех 78 листьев `defaultOptions`, фиксированные `taskAgents.toolName`/`wait`/`waitSubagent`, редактируемый `agentDelegate.toolName`, generic-контролы неизвестных ключей, восемь мастеров, группы и подгруппы, черновик/сохранение/сброс, режимы чтения;
-- `host-message-rewind.test.mjs` — функциональный messages-only контракт хоста: `inspect/execute` с `rewindFiles:true` и без поля не читают `workspaceChanges` и сохраняют байты контрольных файлов (созданный/изменённый/удалённый агентом), чистый `prepareCut`, edit/откат/fork/очередь/команды, отказ при активном ходе и недопустимых целях, удаление только журнала старой сессии;
-- `client-message-rewind.test.mjs` — исполнение клиента из собранного `lib/client.js`: рендер действий и диалога без файлового списка/чекбокса, edit шлёт исправленный текст и только диалоговый payload, откат возвращает исходник в composer, успех открывает новую ветку, running/`unfinished` блокируют действия;
-- `host-composer.test.mjs` — host-root: состав дочерних плагинов при всех мастерах, матрица уведомлений (трей первичен, ровно один движок тостов), упорядоченное переключение, volatile-обновления, dispose;
-- `host-config.test.mjs` — exports/manifest, `Config`, дефолты и границы, фиксированные `taskAgents.toolName` и `wait`/`waitSubagent`, нейтральность model-facing описаний инструментов, эффективный список инструментов waiter;
-- `host-notify-bridge.test.mjs` — loopback-ограничения моста, клик/очередь/SSE, разрешение сессии по названию, маркер и локаль, heartbeat с ping активных SSE-потоков и восстановлением маркера, dispose;
-- `waiter-adapter.test.mjs` — адаптер на реальном Cordis из runtime DSH: ON/OFF для четырёх инструментов, таймауты, отмена, dispose, потомки, диагностические ветки каталога, ошибки;
-- `tests/helpers/runtime.mjs` — резолвер runtime-peer для тестов.
-
-## Архитектура
-
-```text
-cordis.patch.yml: одна строка insert
-  id: opencode-old-ui  ->  dsh-opencode-old-ui-experience-ak
-                 |
-                 +--> lib/index.js  (host-root, export Config/apply)  <-- lib/config.js
-                 |       |
-                 |       +-- всегда: classic-sidebar, waiter (OFF = pass-through)
-                 |       +-- по мастерам: task-agents, agent-delegate, message-rewind,
-                 |       |                tray-flash, notify ИЛИ notify-bridge+desktop-notifications
-                 |
-                 +--> lib/client.js  (один бандл, id пакета, external: react)
-                         |
-                         +-- всегда: classic-sidebar, theme, settings-form
-                         +-- по мастерам: task-agents, rightbar-pin, compact-button, file-drag,
-                                         message-rewind, tray-flash, notify-транспорт (при showToasts)
-```
-
-- **Один пакет → одна строка патча → один host-root → один клиентский бандл.** `cordis.patch.yml` вставляет только строку `opencode-old-ui`; `package.json` указывает `dsh.bundle.patch`, `dsh.client` (platform `web`, `immediately`, `external:['react']`, union `inject` клиентских пакетов) и экспорт `./client` → `lib/client.js`.
-- **Host-root** `lib/index.js` экспортирует `Config`, `name` и `apply(ctx, config)`. Он читает восемь volatile-мастеров и один volatile-объект `options`, строит желаемый набор дочерних Cordis-плагинов и через последовательную очередь монтирует/снимает их как дочерние fiber'ы (`ctx.plugin(module, plainConfig)` / `fiber.dispose()`). Перед монтированием нового состава старые/изменившиеся дети снимаются; ядро (`classic-sidebar`) и единый waiter не перезапускаются. Ошибка одного ребёнка логируется и не роняет остальные. Имя `task` зафиксировано: host-root всегда передаёт `task-agents` `toolName:'task'` и игнорирует ручные значения `options.taskAgents.toolName`; редактируемое имя `delegate_agent` берётся из `agentDelegate.toolName`.
-- **Единый waiter** `lib/host/waiter/index.js` смонтирован всегда; он получает от host-root живые замыкания `isEnabled()` и `getOptions()`, которые читают volatile-ссылки в момент вызова. Поэтому мастер и тонкие опции ожидания не требуют перемонтирования адаптера.
-- **`notify-bridge`** (`lib/host/notify-bridge/index.js`) — собственный host-плагин, монтируемый только для альтернативного движка тостов; поднимает loopback-совместимый транспорт и маркер для WPF-скриптов. Его heartbeat раз в 20 с шлёт `: ping` активным SSE-потокам и восстанавливает пропавший маркер — как у оригинального `dsh-notify`.
-- **Клиентский композитор** `src/client/root.js` — Cordis-плагин с `inject:['slots']`; получает от DSH `SyncedConfigRef` для мастеров и `options` (`.get()/.getSnapshot()/.subscribe()`), подписывается на изменения и через `ctx.plugin(plugin, {})` монтирует/снимает вендорные клиентские половины. Фабрики материализуются лениво и кэшируются, поэтому повторное включение получает тот же объект плагина; ядро (`classic-sidebar`, `theme`, `settings-form`) не перемонтируется. Для `dsh-tray-flash` композитор подставляет адаптер с расширенным `inject`: `['uiSession', 'uiSession.sessionStatus']` — в Cordis rc.5 вложенный сервис недоступен без явного inject, и без адаптера повторный mount после OFF падал; raw-снимок вендора при этом не меняется. Адаптер также отслеживает `pagehide`/`pageshow` (флаг `pageHidden`): при client-only dispose/HMR, когда мастер `notifications` ещё включён и host tray жив, он best-effort отправляет `DELETE /__tray-flash/dots` с `keepalive:true` и same-origin credentials, чтобы на живом host не остались устаревшие точки внимания до `dotsStaleSeconds`; при `notifications:false` (master-ref уже `false`) `DELETE` не отправляется, а после `pagehide` адаптер пропускает очистку, так как вендорный обработчик уже отправил один `DELETE` (дедупликация по `pageHidden`). Отвергнутый `apply` ребёнка освобождается через `dispose`.
-- **Форма настроек** — часть того же клиентского бандла, но отдельный дочерний Cordis-плагин `createOldUiSettingsFormPlugin(require)`: регистрирует компонент в слоте `plugins.row.config` и пишет только через `configForms.mutate` (сервис DSH), без собственных сетевых запросов и побочных эффектов.
-- **Volatile-контракт.** Мастера — top-level `z.boolean().default(true).volatile()`. Весь объект `options` — один volatile-объект: host получает стабильную ссылку с `.get()` и слушает `loader/volatile-update`, браузер получает синхронизируемый снимок для формы и решения о монтировании транспорта уведомлений. Обычных не-volatile полей в `Config` нет; значения по умолчанию вычисляются схемой в `lib/config.js` и не дублируются вручную.
-- **Вендоринг.** В `lib/host/` лежат host-половины (включая PowerShell-скрипты, локаль и ассеты); в `vendor/client/` — семь неизменённых raw-снимков клиентских половин и два явно помеченных локально модифицированных snapshot: `dsh-message-rewind` (messages-only) и `dsh-opencode-classic-sidebar` (санитизирован только комментарий-пример пути; исполняемая логика не менялась) с SHA-256 и `localModifications` в `manifest.json`. Генератор применяет к встраиваемой копии объявленные поведенческие патчи (`generatedPatches`): tray-flash `tray-clear-on-pagehide-only` и task-agents `delegate-agent-card-and-live-status`. Какие host-файлы и как изменены при вендоринге — см. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-## Ограничения и известные риски
-
-- **Windows-only части.** Мигание трея/панели задач и PowerShell-баннеры тостов работают только в Windows Desktop. `koffi` — нативный модуль: возможны проблемы сборки/загрузки на конкретной машине или в pnpm без разрешения build-скриптов; без него нативный трей недоступен. Версия зафиксирована точно — `koffi` `3.3.8`; pin проверен в чистом изолированном профиле (порядок установки с `allowBuilds` до первого `add` — в разделе [«Установка и локальный тест»](#установка-и-локальный-тест)).
-- **Хрупкость к обновлениям DSH.** classic-sidebar и theme опираются на внутренние DOM-атрибуты и слоты DSH; file-drag — на селекторы строк Files и composer; message-rewind и task-agents — на внутренние клиентские API и проекции. Обновление DSH 0.3.x может сломать отдельные правила/действия. Перед обновлением DSH сохраняйте профиль, после обновления прогоняйте регрессию в тестовом профиле. Пакет заявляет диапазон `<0.4.0-0`, но не гарантирует совместимость со всеми будущими сборками 0.3.x.
-- **classic-sidebar заменяет штатный браузер рабочих пространств.** Он занимает слот `sidebar.workspaces`; поиск, drag-сортировка и мультивыбор штатного браузера не воспроизводятся. Чипы баланса и OpenCode Go обращаются к внешним сервисам и показываются по наличию ключей/аккаунта.
-- **Вендорные особенности очистки file-drag.** Вендор вешает анонимный глобальный обработчик `dragend`, который не снимается при dispose, и оставляет `globalThis.__dshFileDrag`. Активные обработчики перетаскивания и стиль при выключении снимаются, но остаточный глобальный слушатель остаётся до перезагрузки страницы. Повторное включение проверяйте на живом интерфейсе.
-- **Деструктивность message-rewind (messages-only).** Правка/откат работают только с перепиской/диалогом: создают усечённую ветку и удаляют журнал исходной сессии. Уже сделанные агентом изменения файлов на диске остаются как есть; внешние эффекты (команды, сеть, БД, деплой и т. п.) не отменяются. Штатный независимый core-сервис `@deepseek-ai/dsh-workspace-changes` может продолжать вести собственные записи сам по себе — `messageRewind` от него не зависит, не вызывает его и не отключает. Обычный откат возвращает исходный текст в composer, правка отправляет исправленный текст; активный ход блокирует rewind. Используйте только тестовые/одноразовые сессии. Запрос, уже отправленный хосту до выключения тумблера, может продолжить выполняться после OFF/снятия плагина; не выключайте фичу посреди операции.
-- **Процесс-глобальный `koffi` у tray-flash.** Win32-типы FFI регистрируются в процессе по именам и переиспользуются. Повторные циклы OFF→ON уведомлений проверены в финальном web-GUI (0 ошибок/предупреждений консоли), но физическое мигание иконки трея/панели задач, hot-reload и восстановление после сбоя на реальном рабочем столе требуют ручной проверки. Если мигание не удаётся, проверяйте журнал DSH.
-- **NOTE: tray dots при HMR/client-only teardown и выгрузке всего пакета.** При `notifications=ON` HMR/client-only teardown tray-клиента очищает dots через `DELETE /__tray-flash/dots` (best-effort, с `keepalive`). Если одновременно снимается весь пакет (host и client), этот `DELETE` может получить `405`, когда host-маршрут уже снят. Это безвредный шум в network/console только в момент выгрузки/обновления пакета; на штатный цикл OFF→ON уведомлений он не влияет.
-- **Native-уведомления и трей на реальном рабочем столе не подтверждены ручным прогоном в рамках подготовки v0.1.0.** Логика движков, моста, очередей, heartbeat и клика покрыта автоматическими тестами; финальный web-GUI v0.1.0 проверен с 0 ошибок/предупреждений консоли (маршруты tray/notify отвечают 200, D1-циклы проходят). Но фактическое появление Windows-тостов, звук, Центр уведомлений, физическое мигание трея/панели задач и клик по баннеру зависят от Windows/Electron/PowerShell и требуют ручной проверки на рабочем столе. Альтернативный движок — локально модифицированный снимок и может отставать от upstream.
-- **Ожидание субагента.** Только локальные activation-инструменты; внешние provider и workflow/agent-team не покрываются. `maxWaitMs:0` допускает deadlock; ожидание не отменяет ребёнка; результат ребёнка приходит отдельным notice. Подробнее — в разделе [«Ожидание субагента»](#ожидание-субагента).
-- **Дубли не поддерживаются.** Одновременно со старыми `dsh-opencode-suite`/`task-agents`/`dsh-notify`/`dsh-tray-flash`/`dsh-file-drag`/`dsh-message-rewind`/`dsh-desktop-notifications` и т. п. пакет не рассчитан. Автомиграции нет. См. рекомендации выше.
-- **Изменения настроек.** Live-применение относится к volatile-полям формы. Глобальное отключение/обновление пакета или обновление DSH может потребовать перезапуска. Старые значения профиля автоматически не переносятся; в схеме закреплены только отдельные дефолты (`maxFlashSeconds:1800`, `desktop.notifyComplete:false`). Поддерживаемый контракт тонких настроек v0.1.1 — только поля, объявленные в `lib/config.js`: неизвестные вложенные ключи в `options` могут отображаться generic-контролами, но runtime `SettingsForms` отбрасывает их при сохранении.
-
-## Лицензии
-
-Пакет распространяется под лицензией **MIT**: Copyright (c) 2026 Anatoliy Kuznetsov, полный текст — в [LICENSE](LICENSE).
-
-В состав пакета входят вендорные host- и клиентские половины сторонних и авторских компонентов, также распространяемых под MIT. Список компонентов и версий, copyright-строки правообладателей, перечень изменённых при вендоринге файлов и полный текст MIT приведены в [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Внешние зависимости (`koffi`) и runtime-пакеты DSH в поставку этого пакета не входят.
+Reproducible bug reports and focused pull requests are welcome through [GitHub Issues](https://github.com/kuznecov-anatoliy/dsh-opencode-old-ui-experience-ak/issues) and pull requests. A useful report includes the bundle version, DSH Desktop version, Windows version and architecture, Node version when relevant, steps with expected versus actual behaviour, whether it reproduces in an isolated profile without other old-UI plugins, and relevant console or DSH log lines with tokens, API keys and personal paths removed. Please do not paste credentials or private data into public issues. If you change a bundled component, record its upstream source and version and keep [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and `vendor/client/manifest.json` in sync. Maintainer release rules are in [docs/RELEASING.md](docs/RELEASING.md).

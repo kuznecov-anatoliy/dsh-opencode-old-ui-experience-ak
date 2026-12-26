@@ -4,6 +4,17 @@
 
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/); версионирование следует [Semantic Versioning](https://semver.org/lang/ru/).
 
+## [Unreleased]
+
+### Changed — documentation only
+
+- Rewrote `README.md` as an English landing page and practical guide for an unofficial, independent community project (OpenCode-inspired styling only; not affiliated with or endorsed by OpenCode, Anomaly or DeepSeek): concise first screen, GitHub Release install and safety steps, implemented feature boundaries, dated comparison limited to documented upstream V1/V2 facts, declared vs independently observed verification environment, settings overview, limitations and FAQ.
+- Added `docs/REFERENCE.md` (settings tables, feature boundaries, installation/upgrade notes, development, architecture and provenance) and `docs/RELEASING.md` (future-release accuracy and artifact checklist).
+- Corrected disclosed behavior against the shipped code: the 0.1.3 task-card stale guard is partial (~2-second `createdAt` tolerance) and the click target is derived from the unfiltered catalog entry; tray/dot defaults can flash while DSH is focused; rollback draft restoration is an attempt, not a guarantee; the 71-test suite exercises basic tray-client dot reporting/cleanup, notify-bridge loopback fence/routes/queues/SSE delivery/heartbeat, and renderer/transport mount selection; it does not exercise the host flash scheduler, native rendering, or the real browser `dsh-notify` SSE/click transport; rewind cleanup is asynchronous and best-effort with an archive fallback. Scoped platform claims to Windows x64 DSH Desktop and kept the observed Russian-only form labels as a limitation.
+- Recorded publisher-facing proposals: the proposed repository About/topics in `docs/RELEASING.md`, and a revised English `v0.1.3` release body pending outside the repository. **None was applied; no package metadata (`package.json`) or published GitHub metadata was changed by this entry.**
+- No runtime, API, configuration, dependency, vendor, test or artifact behavior changed. The package version remains `0.1.3` (a patch over the unpublished local `0.1.2`); the `v0.1.3` tag and release assets are untouched.
+- **Frozen artifact caveat.** The GitHub Release `v0.1.3` tarball was built before this cleanup. It still packages the older README and `package.json` description (including the overstated OpenCode V1 restoration claim) and an older CHANGELOG snapshot; those assets are intentionally not rewritten. Distributing corrected docs or metadata in a new tarball or through npm would require a new patch release later (for example `0.1.4`); no npm publication exists or is promised by this pass. Earlier released sections below are kept as originally written and may contain stronger historical wording.
+
 ## [0.1.3] - 2026-12-25
 
 Patch-исправление поверх `0.1.2`: устранён MAJOR false-positive статуса `done` при stale join каталога.
