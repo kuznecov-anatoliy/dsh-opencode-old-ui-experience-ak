@@ -12,28 +12,59 @@ An unofficial, independent community plugin for **DeepSeek Harness (DSH) Desktop
 
 The earlier `v0.1.3` GitHub Release is **frozen**. It predates the English documentation cleanup and still packages the older README, `package.json` description and CHANGELOG snapshot, including wording that overstated the project's scope. Those bytes are not this corrected package; do not rebuild, overwrite or substitute the `v0.1.3` asset.
 
+### Fresh isolated profile: tested order
+
+These steps are the verified sequence for the documented target, Windows x64 DSH Desktop 0.3.0-rc.5 with its bundled CLI and pnpm 11.28.5. Use a **new, empty directory** as `DSH_HOME` so your normal DSH profiles are untouched, and set it in the same PowerShell session before the first CLI command:
+
+```powershell
+$env:DSH_HOME = 'C:\temp\dsh-old-ui-test-home'
+```
+
+Substitute a path you control. The examples use the profile name `old-ui-test`; if you choose another name, substitute it consistently. A global `dsh` command is not guaranteed to be on `PATH`; if yours is not, call the CLI of your installed DSH directly. If `DSH_HOME` is unset, DSH uses its usual `%USERPROFILE%\.dsh` location.
+
 1. **Obtain and verify the 0.1.4 tarball.** Use the tarball with its separately recorded SHA-256 and SHA-512 sidecars or release record. This README cannot contain its own archive digest: any edit here changes the archive and therefore its digest. Compute the local SHA-256 and compare it with the separately recorded value; also verify the recorded SHA-512. If either digest does not match, do not install the file.
 
    ```powershell
    Get-FileHash -Algorithm SHA256 .\dsh-opencode-old-ui-experience-ak-0.1.4.tgz
    ```
 
-2. **Allow `koffi`'s build script before the first `add`.** In the isolated profile's `pnpm-workspace.yaml`, set:
+2. **Initialize the new profile first.** Run the install bootstrap with no package argument:
+
+   ```powershell
+   dsh plugin --profile old-ui-test install
+   ```
+
+   On a fresh `DSH_HOME` this creates `$env:DSH_HOME\profiles\old-ui-test` with the profile template, including `package.json`, `cordis.patch.yml`, `pnpm-lock.yaml` and `pnpm-workspace.yaml`, and exits 0 (`Already up to date` was observed in the documented smoke). This bootstrap is required before editing `allowBuilds`: the CLI creates `pnpm-workspace.yaml` only while initializing the profile.
+
+3. **Allow `koffi`'s build script before the first `add`.** Open the generated `$env:DSH_HOME\profiles\old-ui-test\pnpm-workspace.yaml`, keep its existing keys, and add or update:
 
    ```yaml
    allowBuilds:
      koffi@3.3.8: true
    ```
 
-   `koffi` is the native Windows module used by tray flashing. Without this permission, the first add exits 1 with `ERR_PNPM_IGNORED_BUILDS: Ignored build scripts: koffi@3.3.8`; the dependency is recorded, but native `koffi.node` is not built and the bundle is **not registered** in `dsh.profile.bundles`. A plain retry after that failure can exit 0 without registering the bundle. If that happened, start again from a fresh isolated profile with `allowBuilds` set before the first add. The `allowBuilds` syntax depends on your pnpm version; follow your installer's message. Full detail: [Installation reference](docs/REFERENCE.md#installation-reference).
+   `koffi` is the native Windows module used by tray flashing. The `allowBuilds` syntax depends on your pnpm version; follow the installer's message. Do not run `add` until this permission is saved. Full detail and observed failure modes: [Installation reference](docs/REFERENCE.md#installation-reference).
 
-3. **Add the tarball with the CLI of your installed DSH.** `--profile` goes before the `add` arguments. A global `dsh` command is not guaranteed to be on `PATH`; if yours is not, call the CLI bundled with your DSH installation directly. DSH Desktop normally manages plugins through Plugin Manager or that CLI.
+4. **Add the tarball for the first time with the CLI of your installed DSH.** `--profile` goes before the `add` arguments. DSH Desktop normally manages plugins through Plugin Manager or that CLI.
 
    ```powershell
    dsh plugin --profile old-ui-test add .\dsh-opencode-old-ui-experience-ak-0.1.4.tgz
    ```
 
-4. **Check before relying on it.** `dsh-opencode-old-ui-experience-ak` must appear in that profile's `dsh.profile.bundles`, and the native `koffi.node` must be present. Start DSH on the test profile and inspect the sidebar, theme and the package's settings in Plugin Manager.
+5. **Check success with discriminating signals, not just a native file.** Treat the install as successful only when all of the following hold:
+   - `add` exits with code **0** and prints normal completion/dependency output, without `ERR_PNPM_IGNORED_BUILDS`;
+   - `dsh-opencode-old-ui-experience-ak` is listed in `dsh.profile.bundles` in `$env:DSH_HOME\profiles\old-ui-test\package.json`;
+   - this reports `None` rather than `koffi`:
+
+     ```powershell
+     dsh plugin --profile old-ui-test ignored-builds
+     ```
+
+   Presence of native `koffi.node` is only an optional extra check, **not proof of success**: after an add that exited 1 because the build script was ignored, the prebuilt `@koromix/koffi-win32-x64/win32_x64/koffi.node` was already present in the tested DSH 0.3.0-rc.5 profile even though the bundle was not registered. Instead, rely on the exit status, output, bundle membership and ignored-builds state above.
+
+   A successful add may still print a non-blocking peer warning; see [Observed peer warning and retry limits](docs/REFERENCE.md#observed-peer-warning-and-retry-limits). Only after these checks should you start DSH on that isolated test profile and inspect the sidebar, theme and package settings in Plugin Manager. Live GUI and native-notification QA are separate from this install smoke.
+
+**If the first `add` fails without `allowBuilds`:** the dependency can be recorded even though the bundle is not registered. Adding the permission later and retrying in the same profile can exit 0 and run koffi's install, yet still leave the bundle unregistered. Discard that test profile and `DSH_HOME`, create a fresh one, and repeat from the initialization bootstrap above; do not reuse the failed profile.
 
 **Switching your desktop profile is a separate step.** Close DSH, back up the profile, remove plugins that duplicate this bundle, then install and test. There is no automatic migration or settings transfer; rollback means restoring the saved profile. Start with [Desktop profile migration and backup](docs/REFERENCE.md#desktop-profile-migration-and-backup).
 

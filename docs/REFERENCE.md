@@ -28,7 +28,7 @@ This reference covers the whole package: installation detail, the compatibility 
 - **Documented and tested target:** Windows x64 with DSH Desktop 0.3.x (only **0.3.0-rc.5** was verified). The declared range is `engines.dsh: >=0.3.0-rc.5 <0.4.0-0`. Linux, macOS and a DSH Web product are unsupported and unverified; no evidence is presented that the bundle works there.
 - **Node.js >= 22** is declared in `engines.node`. The independent rerun on the 0.1.4 release-candidate source (2026-12-26) observed two runtimes: stock CLI **Node v24.16.0** ran `node scripts/build-client.mjs --check`; the full 71-test suite ran through the installed DSH Desktop 0.3.0-rc.5 Electron executable in Node mode, with embedded **Node v24.22.3** and **Electron 44.11.5**. Stock CLI Node cannot resolve the DSH runtime peers inside `app.asar` (see [Tests](#tests)). npm or pnpm is needed to build, pack and run package scripts from the source repository.
 - Installing a plugin into a profile requires DSH itself and its CLI or Plugin Manager. A global `dsh` command is not guaranteed to be on `PATH` in DSH Desktop; when it is not, call the CLI of the installed DSH directly.
-- `koffi` is a real runtime dependency: a native Win32 FFI module for tray flashing. `package.json` pins it **exactly to `koffi` `3.3.8`**, without `^` or `~`, to match the already resolved `koffi@3.3.8` in the author's desktop profile and to make installs more reproducible. The host imports `@deepseek-ai/schemastery` and `@deepseek-ai/dsh-tools` are peer dependencies **satisfied by the installed DSH runtime**; do not install them from npm or replace them with your own copies. There are no `devDependencies`: `npm run build:client` and the test scripts need no `npm install` of their own.
+- `koffi` is a real runtime dependency: a native Win32 FFI module for tray flashing. `package.json` pins it **exactly to `koffi` `3.3.8`**, without `^` or `~`, for reproducible installs consistent with the tested native build. The host imports `@deepseek-ai/schemastery` and `@deepseek-ai/dsh-tools` are peer dependencies **satisfied by the installed DSH runtime**; do not install them from npm or replace them with your own copies. There are no `devDependencies`: `npm run build:client` and the test scripts need no `npm install` of their own.
 
 ### Install the 0.1.4 tarball
 
@@ -36,13 +36,44 @@ This reference covers the whole package: installation detail, the compatibility 
 
 The 0.1.4 tarball is to be distributed with separately recorded SHA-256 and SHA-512 digests (for example sidecars alongside the published artifact or the controlled staging record). Its own digest is not embedded in this packed document because editing any packed file changes the archive bytes. Verify both recorded digests against the tarball; if either does not match, do not install it.
 
-The DSH 0.3.0-rc.5 CLI syntax puts `--profile <name>` **before** the `add` arguments. Use a fresh isolated profile (called `old-ui-test` here) so the main desktop profile is untouched:
+#### Fresh isolated profile: exact sequence
+
+The verified sequence below uses Windows x64 DSH Desktop 0.3.0-rc.5 with its bundled CLI and pnpm 11.28.5. Start with a **new empty directory** as `DSH_HOME`; this leaves existing DSH profiles untouched. Set it in the same PowerShell session before the first CLI command, substituting a path you control:
 
 ```powershell
-dsh plugin --profile old-ui-test add .\dsh-opencode-old-ui-experience-ak-0.1.4.tgz
+$env:DSH_HOME = 'C:\temp\dsh-old-ui-test-home'
 ```
 
-The CLI adds the package to the test profile's `dsh.profile.bundles` and installs the tarball into that profile's `node_modules`. Launch DSH on that profile (or a separate `DSH_HOME`) and inspect Plugin Manager. Verify that `dsh-opencode-old-ui-experience-ak` is listed in `dsh.profile.bundles` and that the native `koffi.node` exists before assuming the install succeeded.
+The profile name `old-ui-test` is used throughout; substitute another name consistently if desired. A global `dsh` command is not guaranteed to be on `PATH`; when it is absent, call the CLI bundled with the installed DSH directly. If `DSH_HOME` is not set, DSH uses its normal `%USERPROFILE%\.dsh` directory.
+
+1. **Verify the tarball first** against both separately recorded SHA-256 and SHA-512 digests. Do not install on a mismatch.
+2. **Bootstrap the profile before writing `allowBuilds`.** Run the install subcommand with no package argument. `--profile <name>` goes before the forwarded pnpm arguments:
+
+   ```powershell
+   dsh plugin --profile old-ui-test install
+   ```
+
+   On a fresh `DSH_HOME` this initialized `$env:DSH_HOME\profiles\old-ui-test`, created `package.json`, `cordis.patch.yml`, `pnpm-lock.yaml` and `pnpm-workspace.yaml`, and exited **0** with pnpm reporting `Already up to date` (observed 2026-12-26). The CLI creates `pnpm-workspace.yaml` only during this profile initialization, so the permission cannot be written before the bootstrap.
+3. **Allow `koffi`'s build script before the first `add`.** Open the generated `$env:DSH_HOME\profiles\old-ui-test\pnpm-workspace.yaml`. Keep its existing keys (`packages`, `nodeLinker`, `autoInstallPeers`) and add:
+
+   ```yaml
+   allowBuilds:
+     koffi@3.3.8: true
+   ```
+
+   Save the file. The syntax varies by pnpm version; follow the installer message for your version. With the tested setup the permission must be present before the first add.
+4. **Make the first add with the local tarball path.** This is the only add in the fresh profile:
+
+   ```powershell
+   dsh plugin --profile old-ui-test add .\dsh-opencode-old-ui-experience-ak-0.1.4.tgz
+   ```
+
+5. **Confirm success from discriminating signals.** The tested successful add exited **0**, printed pnpm completion with `+ dsh-opencode-old-ui-experience-ak 0.1.4`, and registered `dsh-opencode-old-ui-experience-ak` in `dsh.profile.bundles` in the test profile's `package.json`. Check all of these:
+   - process exit code is **0** and output reports normal completion, without `ERR_PNPM_IGNORED_BUILDS`;
+   - `dsh-opencode-old-ui-experience-ak` is present in `dsh.profile.bundles` in `$env:DSH_HOME\profiles\old-ui-test\package.json`;
+   - `dsh plugin --profile old-ui-test ignored-builds` reports no ignored build for `koffi` (observed output: `Automatically ignored builds during installation: None`).
+
+   Native `@koromix/koffi-win32-x64/win32_x64/koffi.node` being present is **not** a success criterion. It is retained only as an optional extra check of the installed payload. After a failed add with exit 1, that prebuilt binary was already present in the profile while the bundle was unregistered (see below). Launch DSH on the isolated profile and inspect Plugin Manager only after the discriminating checks pass. Live GUI and native-notification QA are separate and were not performed by this install smoke.
 
 #### Earlier install forms (not verified for 0.1.4)
 
@@ -58,24 +89,24 @@ dsh plugin --profile <profile> add github:kuznecov-anatoliy/dsh-opencode-old-ui-
 
 For the 0.1.4 candidate, obtain the new tarball through its controlled staging record or the eventual published release, check its digest and add the local path as shown above. Re-verify both source forms, and their package/registry state, before citing them in release notes or installation instructions. Do not substitute the frozen `v0.1.3` asset.
 
-### `allowBuilds` and `koffi`
+### `allowBuilds`, `koffi`, and failure diagnostics
 
-`allowBuilds` must be set **before the first `add`** in the isolated profile's `pnpm-workspace.yaml`:
-
-```yaml
-allowBuilds:
-  koffi@3.3.8: true
-```
-
-Without it, the first `dsh plugin --profile <profile> add <tgz>` in a clean profile ends with **exit 1**:
+`allowBuilds: koffi@3.3.8: true` must be written to the **already initialized** profile's `pnpm-workspace.yaml` before its first `add`. Calling `add` directly in a new profile is not enough: the file must first be created by the bootstrap `install`, and the permission must then be saved before `add`. Without it, the first add in a clean initialized profile exits **1** and its output includes:
 
 ```text
-ERR_PNPM_IGNORED_BUILDS: Ignored build scripts: koffi@3.3.8
+[ERR_PNPM_IGNORED_BUILDS] Ignored build scripts: koffi@3.3.8
 ```
 
-At that point the dependency has been written into the profile's `package.json`, but native `koffi.node` was not built and the package is **not registered** in `dsh.profile.bundles`. With the permission in place before the first add, install ends with **exit 0**: koffi's install completes, the native module `@koromix/koffi-win32-x64/win32_x64/koffi.node` is present, and the package appears in `dsh.profile.bundles`. This is how the exact `koffi@3.3.8` pin was tested in a clean isolated profile.
+Observed failure details in DSH 0.3.0-rc.5 / pnpm 11.28.5:
 
-**If the first add already failed without `allowBuilds`:** simply repeating the same command after adding the permission may return **exit 0** and even build koffi, yet **not register the bundle**, because DSH sees the dependency as already present. The reliable path is to recreate a clean isolated profile (new `DSH_HOME`) with `allowBuilds: koffi@3.3.8: true` set before the first add, or add the bundle manually using a method your DSH build supports. After installing, check both `dsh.profile.bundles` membership and the presence of `koffi.node`. The `allowBuilds` syntax varies by pnpm version; follow the installer message and the pnpm documentation for your version.
+- The add printed the dependency as added and wrote `dsh-opencode-old-ui-experience-ak` into the profile's `package.json` `dependencies`, but the process exited **1** and the bundle was **not** added to `dsh.profile.bundles`.
+- The prebuilt native module `node_modules\@koromix\koffi-win32-x64\win32_x64\koffi.node` (1,060,352 bytes) was **already present** despite the ignored build script. Do not diagnose a missed build or infer success from whether `koffi.node` exists. The exit status, successful completion output, `dsh.profile.bundles` membership and ignored-builds state are the discriminating checks.
+- `dsh plugin --profile <failed-profile> ignored-builds` listed `koffi`; the same command on the successful profile reported `None`.
+
+#### Observed peer warning and retry limits
+
+- A successful add still printed `[WARN] Issues with peer dependencies found. Run "pnpm peers check" to list them.` In the tested profile, `dsh plugin --profile old-ui-test peers check` exited 1 naming missing peers **`@deepseek-ai/dsh-tools`** and **`@deepseek-ai/schemastery`**. These are the package's declared `peerDependencies`, supplied by the installed DSH runtime and deliberately not auto-installed into the profile (`autoInstallPeers: false`). The warning did not prevent the tested CLI from exiting 0, registering the bundle, or installing `koffi`. Do not install duplicate runtime packages from npm because of this warning.
+- **Do not retry an add in a profile where the first add failed.** After appending the permission to the failed profile and repeating the same `add`, the observed retry returned **exit 0** and ran `node_modules/koffi install ... Done`, yet the package still was **not** registered in `dsh.profile.bundles`. Treat that profile as unusable for installation. Discard the temporary test profile and its `DSH_HOME`, create a fresh one, bootstrap it, save `allowBuilds` before any `add`, and then make the first add once. These observations apply to the documented DSH 0.3.0-rc.5 environment; other DSH/pnpm versions are unverified.
 
 ### Build a local tarball
 
@@ -104,12 +135,12 @@ Recommended order:
 
 1. **Validate the isolated test profile:** loading with no composition errors, the settings form, every master toggle, and tray flashing/toasts on a real desktop. Confirm that you accept the destructive, messages-only behaviour of `messageRewind` (conversation rollback only; files on disk and external effects are not rolled back).
 2. **Close DSH Desktop completely** and make a full backup of `%USERPROFILE%\.dsh\profiles\desktop` — including `node_modules`, `package.json`, `cordis.patch.yml`, lock and workspace files — somewhere outside the `profiles` directory. Do not touch the live desktop profile without a closed app and a backup.
-3. **Remove the old plugins that duplicate this bundle from the profile.** In the reference profile these were:
-   - `dsh-opencode-suite` (the meta package that wired the old theme and old sidebar package);
+3. **Remove only the old plugins that duplicate this bundle in your own profile.** Inspect `dsh.profile.bundles`, the profile `package.json`'s `dependencies`, and `cordis.patch.yml` to determine what is actually installed. Known older packages in this project's line that provide overlapping pieces include:
+   - `dsh-opencode-suite` (a meta package that wired an older theme and sidebar package);
    - `dsh-opencode-task-agents`, `dsh-rightbar-pin`, `dsh-compact-button`, `dsh-notify`;
    - `dsh-file-drag`, `dsh-message-rewind`, `dsh-tray-flash`, `dsh-desktop-notifications`.
 
-   Remove them from the bundle list and dependencies the way your DSH build / Plugin Manager supports. If `dsh-opencode-theme` or `dsh-opencode-classic-sidebar` are connected separately, remove those too: this package already contains the theme and sidebar. Separately connected `dsh-wait-subagent` or the old `dsh-agent-delegate` likewise duplicate functionality here. **Do not touch** stock `@deepseek-ai/*` packages or plugins that do not duplicate this bundle (in the reference profile, for example, `dsh-proxy-config`, `dsh-memories`, `dsh-oc-presets`, `dsh-push-notify-ru`, `dsh-design` and `dsh-ui-ux-pro-max` remained). Check `dsh.profile.bundles`, the profile `package.json`'s `dependencies`, and `cordis.patch.yml` to confirm the actual set.
+   Remove only the overlapping packages that your profile actually has, using the bundle list and dependency controls your DSH build or Plugin Manager supports. If `dsh-opencode-theme` or `dsh-opencode-classic-sidebar` are connected separately, remove those too: this package already contains the theme and sidebar. Separately connected `dsh-wait-subagent` or the old `dsh-agent-delegate` likewise duplicate functionality here. **Do not touch** stock `@deepseek-ai/*` packages or plugins that do not duplicate this bundle. Other local, private or unrelated tools are not components of this package, are not required for it, and need not be changed or carried into the new profile.
 4. **Install `dsh-opencode-old-ui-experience-ak`** in the desktop profile by the method your DSH build supports and enable it. For the 0.1.4 candidate, use its new checksum-verified tarball once obtained from the controlled release route; a local tgz built from the same sources is the alternative for testing. Do not use the frozen `v0.1.3` tarball as a substitute for corrected 0.1.4.
 5. **Carry over settings manually.** There is no automatic transfer. Some values are already built into the schema defaults: `tray.maxFlashSeconds: 1800`, `desktop.notifyComplete: false`. Set other differences from the old set (for example tray thresholds/behaviour, toast events, task-agent directories) in the new package's form; old override rows such as `tray-flash` or `desktop-notifications` do not apply to the `opencode-old-ui` row.
 6. **Verify in live DSH:** sidebar and theme, each enabled toggle, absence of old rows in Plugin Manager, notifications. **Rollback:** close DSH, restore the saved profile from the backup, and restart the application.
@@ -290,7 +321,7 @@ At most one toast **renderer** (engine) is active at a time. When the engine set
 
 - **Uses Windows APIs.** `dsh-tray-flash` **0.5.2** belongs to the vendor project `xymy666/dsh-tray-flash` (MIT). Its notification-area icon and taskbar flashing rely on Windows APIs: the icon blinks by alternating the original icon with a fully transparent one, and the taskbar button flashes through `FlashWindowEx`. If the tray icon is unavailable the vendor falls back to flashing only the taskbar button.
 - **Triggers and focus (defaults).** Triggers are a finished turn, waiting for tool approval, and a question to the user; interrupted turns and subagent/fork sessions are ignored by default. Flashing is **not** limited to an unfocused window. In `attention.mjs`, known attention dots start or keep a flash even while DSH is in the foreground. `onlyWhenUnfocused` is a fallback for unknown dot state or when `stopWhenDotsClear` is off. With the defaults (`stopWhenDotsClear: true`, `virtualMainDot: true`, `flashUntilMouseMoves: true`), a focused main-session turn raises a virtual dot and arms a pointer wait: it can keep flashing until the pointer moves, the active session changes, the window loses foreground, or `maxFlashSeconds` expires. Real dots outrank that pointer wait and sustain flashing while their report is live, but every flash still ends at the `maxFlashSeconds` deadline when non-zero; when dot reporting is stale or unknown, the focused-window fallback can stop it. A focused DSH window can therefore still flash.
-- **Duration:** `tray.maxFlashSeconds` defaults to `1800` (30 minutes); `0` means no time limit (the value is carried over from the author's profile).
+- **Duration:** `tray.maxFlashSeconds` defaults to `1800` (30 minutes); `0` means no time limit. This is the package's own schema default.
 - **Mechanism:** the native `koffi` module (Win32 FFI), pinned in dependencies. Win32 types are registered process-globally by name and reused; see the risk notes below.
 - **Attention dots:** flashing continues while sidebar dots are lit (yellow — waiting for the user; green — unviewed completion). For the main session the vendor uses a virtual unread dot (`virtualMainDot`), which the focused-window pointer-wait path can sustain as described above.
 - **Lifecycle:** see [Cleanup and reload behaviour](#cleanup-and-reload-behaviour).
@@ -304,7 +335,7 @@ At most one toast **renderer** (engine) is active at a time. When the engine set
 
 ### Toasts: the alternative `dsh-desktop-notifications` engine
 
-- **1.0.0** is a host-only snapshot of a locally modified, already Russified component from the author's profile; upstream is `FANLS05/dsh-desktop-notifications` (MIT). This package vendors it and adds its own **`notify-bridge`** compatibility layer. Changes and attribution are in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+- **1.0.0** is a host-only, locally modified snapshot of the already Russified `FANLS05/dsh-desktop-notifications` component (MIT). This package vendors its snapshot and adds its own **`notify-bridge`** compatibility layer. Changes and attribution are in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
 - Delivery takes two paths: the built-in Electron notification first, if the host runs in Electron's main process (`useElectron: true`); otherwise a PowerShell-WPF banner (`toast.ps1`).
 - Effective default in this package is `notifyComplete: false` (carried over from the user profile; the vendored snapshot's own internal default differed, and the package schema overrides it). Other events match the primary engine: approval/question/error/sign-in on; subagent/workflow/load check off.
 - **Why `notify-bridge` exists.** The vendored snapshot has no client half of its own and was built for the separate `dsh-notify-link` plugin, which this package does not mount. While the alternative engine is selected and toasts are on, the host root mounts `notify-bridge`, which:
