@@ -1,0 +1,7 @@
+{
+  "notify.approval": "Требуется подтверждение",
+  "notify.question": "Ожидает вашего ответа",
+  "notify.complete": "Задача завершена",
+  "notify.error": "Ошибка",
+  "notify.account": "Требуется вход"
+}

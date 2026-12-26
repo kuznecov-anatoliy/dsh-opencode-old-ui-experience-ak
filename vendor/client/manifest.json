@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "description": "Локальные снимки клиентских половин девяти плагинов: семь неизменённых raw-снимков и два локально модифицированных (message-rewind — messages-only; classic-sidebar — санитизирован только комментарий с примером пути). sourcePath описателен/относителен; сборка читает только локальные snapshot-файлы.",
+  "files": [
+    {
+      "key": "classic-sidebar",
+      "pkgName": "dsh-opencode-classic-sidebar",
+      "version": "0.3.0",
+      "sourcePath": "../dsh-opencode-classic-sidebar/client.js",
+      "license": "MIT",
+      "sha256": "4d1c59069d1c3809d49aa22ab68135d92e2c2ed9f64dd1eed534940eed8ebd99",
+      "registrationCount": 1,
+      "snapshot": "classic-sidebar/client.js",
+      "locallyModified": true,
+      "localModifications": [
+        {
+          "id": "sanitize-comment-path-example",
+          "description": "Локальная санитаризация примера пути в JSDoc-комментарии (реальные username/имя папки заменены нейтральными плейсхолдерами); исполняемая логика не изменялась."
+        }
+      ]
+    },
+    {
+      "key": "theme",
+      "pkgName": "dsh-opencode-theme",
+      "version": "0.1.2",
+      "sourcePath": "../dsh-opencode-theme/client.js",
+      "license": "MIT",
+      "sha256": "4c975f7b8db72966139b38ecf63f993e4137b83a7bf7e6624d976f8ddd04c23d",
+      "registrationCount": 1,
+      "snapshot": "theme/client.js"
+    },
+    {
+      "key": "task-agents",
+      "pkgName": "dsh-opencode-task-agents",
+      "version": "0.2.3",
+      "sourcePath": "../dsh-opencode-task-agents/client.js",
+      "license": "MIT",
+      "sha256": "6717521b27811f79a7599ba4feabe6aa719724f9d408a77f4c69eac06c92441b",
+      "registrationCount": 1,
+      "snapshot": "task-agents/client.js",
+      "generatedPatches": [
+        {
+          "id": "delegate-agent-card-and-live-status",
+          "description": "Register the delegate_agent wire name on the existing Card, read the preset from args.agent/meta.agent (without breaking send_message target), and keep a live/done child status when the parent tool call is aborted/stopped only for a child provably tied to THIS call (activation meta or fresh createdAt); stale same-name/label catalog entries must not mask launch errors."
+        }
+      ]
+    },
+    {
+      "key": "rightbar-pin",
+      "pkgName": "dsh-rightbar-pin",
+      "version": "0.1.0",
+      "sourcePath": "../dsh-rightbar-pin/client.js",
+      "license": null,
+      "sha256": "e03913c95c0aa2f8b85341dd3d333ae9eb3a87ce15fd275844ba280a8d922a69",
+      "registrationCount": 1,
+      "snapshot": "rightbar-pin/client.js",
+      "licenseStatus": "not-declared",
+      "licenseNote": "package.json не содержит поля license (private: true); авторство и MIT подтверждены решением D10.",
+      "private": true
+    },
+    {
+      "key": "compact-button",
+      "pkgName": "dsh-compact-button",
+      "version": "0.1.0",
+      "sourcePath": "../dsh-compact-button/client.js",
+      "license": "MIT",
+      "sha256": "a72787378207c4dd039ebda1c574fe5632e0966d1e8d6093ee9e620b9d8007cd",
+      "registrationCount": 1,
+      "snapshot": "compact-button/client.js",
+      "private": true
+    },
+    {
+      "key": "notify",
+      "pkgName": "dsh-notify",
+      "version": "0.2.0",
+      "sourcePath": "../dsh-notify/client.js",
+      "license": "MIT",
+      "sha256": "ac14a2bb7185077a3bf707646a4786c44eee368c5135b214c110074b07e9a649",
+      "registrationCount": 1,
+      "snapshot": "notify/client.js",
+      "private": true
+    },
+    {
+      "key": "tray-flash",
+      "pkgName": "dsh-tray-flash",
+      "version": "0.5.2",
+      "sourcePath": "installed-desktop-profile/node_modules/dsh-tray-flash/lib/client.js",
+      "license": "MIT",
+      "sha256": "724d3cdbd58b904b19cbee8ce8db586a2722d3a18b2e4af54ba06f05d7111b7d",
+      "registrationCount": 1,
+      "snapshot": "tray-flash/client.js",
+      "generatedPatches": [
+        {
+          "id": "tray-clear-on-pagehide-only",
+          "description": "В сгенерированном бандле (raw-снимок не изменён) clearOnUnload() перенесён из cleanup плагина в обработчик pagehide: при notifications OFF хост уже снял /__tray-flash/dots, и вендорный DELETE давал 405 в консоли. При client-only dispose/HMR, пока мастер notifications включён, адаптер root сам отправляет keepalive DELETE на живой host-маршрут; при pagehide дубль подавляется."
+        }
+      ]
+    },
+    {
+      "key": "file-drag",
+      "pkgName": "dsh-file-drag",
+      "version": "0.4.1",
+      "sourcePath": "installed-desktop-profile/node_modules/dsh-file-drag/lib/client.js",
+      "license": "MIT",
+      "sha256": "b82a26224697662cd1981e1d027425c487caff5188c45ed94731d46cf6afdb25",
+      "registrationCount": 1,
+      "snapshot": "file-drag/client.js"
+    },
+    {
+      "key": "message-rewind",
+      "pkgName": "dsh-message-rewind",
+      "version": "1.7.5",
+      "sourcePath": "installed-desktop-profile/node_modules/dsh-message-rewind/client.js",
+      "license": "MIT",
+      "sha256": "61b38cb0395c41951256f7e8df0f2fe7f77bb97193698f8743d732483ff95ae8",
+      "registrationCount": 1,
+      "snapshot": "message-rewind/client.js",
+      "locallyModified": true,
+      "localModifications": [
+        {
+          "id": "messages-only-dialog-rewind",
+          "description": "Локальный форк upstream dsh-message-rewind@1.7.5 (MIT, Copyright (c) 2026 xCube007): только диалоговый откат/редактирование. Удалены файловый список, чекбокс и предупреждения/ошибки восстановления файлов; inspect использует только unfinished/queued; execute не отправляет rewindFiles/withFiles и возвращает только sessionId/sourceSessionId. Полезная логика диалога, fork/purge, командные и вложенные сообщения сохранены."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Windows notifications",
+    "description": "A dark banner in the bottom-right corner for approvals, questions and errors; clicking it opens the session in DSH."
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "name": "dsh-opencode-old-ui-experience-ak",
+  "version": "0.1.3",
+  "description": "Один пакет-плагин для DSH 0.3.x, возвращающий старый интерфейс OpenCode V1: сайдбар, тема, карточки task/delegate-агентов, уведомления, ожидание субагента, drag-drop файлов и перемотка сообщений — с восемью мастер-тумблерами и живыми настройками.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Anatoliy Kuznetsov",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kuznecov-anatoliy/dsh-opencode-old-ui-experience-ak.git"
+  },
+  "homepage": "https://github.com/kuznecov-anatoliy/dsh-opencode-old-ui-experience-ak#readme",
+  "bugs": {
+    "url": "https://github.com/kuznecov-anatoliy/dsh-opencode-old-ui-experience-ak/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "opencode",
+    "ui",
+    "sidebar",
+    "notifications"
+  ],
+  "engines": {
+    "node": ">=22",
+    "dsh": ">=0.3.0-rc.5 <0.4.0-0"
+  },
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/**",
+    "cordis.patch.yml",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "external": [
+        "react"
+      ],
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-workspace",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-tool",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-ui-sidebar-files",
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-session-status",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    }
+  },
+  "scripts": {
+    "build:client": "node scripts/build-client.mjs",
+    "prepack": "node scripts/build-client.mjs --check",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "koffi": "3.3.8"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": "*",
+    "@deepseek-ai/dsh-tools": "*"
+  }
+}

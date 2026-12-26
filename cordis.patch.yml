@@ -1,0 +1,5 @@
+# Single host/client bundle row of the OpenCode Old UI experience.
+# All feature switches live in the row config (Config schema in lib/config.js).
+- insert:
+    - id: opencode-old-ui
+      name: dsh-opencode-old-ui-experience-ak

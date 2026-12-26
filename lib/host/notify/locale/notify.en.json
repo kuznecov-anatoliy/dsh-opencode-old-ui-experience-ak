@@ -1,0 +1,7 @@
+{
+  "notify.approval": "Approval required",
+  "notify.question": "Waiting for your answer",
+  "notify.complete": "Task complete",
+  "notify.error": "Error",
+  "notify.account": "Sign-in required"
+}
