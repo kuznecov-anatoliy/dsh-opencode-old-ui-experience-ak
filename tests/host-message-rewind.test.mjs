@@ -174,6 +174,7 @@ function makeHarness({
     updateQueue: [],
     pinSession: [],
     archiveSession: [],
+    parallel: [],
     fileServiceAccess: [],
   }
   const sessions = new Map()
@@ -250,7 +251,9 @@ function makeHarness({
       return undefined
     },
     emit() {},
-    parallel: async () => {},
+    parallel: async (event, payload) => {
+      calls.parallel.push({ event, payload: clone(payload) })
+    },
   }
   // An old implementation would touch one of these. The new host must never
   // read even a single property or call a single method.
@@ -576,5 +579,39 @@ test('purge deletes only the retired session log directory, never sibling sessio
   assert.equal(await fsp.readFile(path.join(keepSession, 'events.jsonl'), 'utf8'), '{"seq":1,"keep":true}\n')
   assert.deepEqual(await snapshotTree(WORKSPACE), workspaceBefore)
   assert.equal(h.calls.fileServiceAccess.length, 0)
+  h.dispose()
+})
+
+test('purge passes sessionIds (and the legacy sessionId) to workspace/session-stop for a live session', async () => {
+  const sessionId = 'session-live'
+  const directory = path.join(DSH_HOME, 'sessions', 'project-a', sessionId)
+  await fsp.mkdir(directory, { recursive: true })
+  await fsp.writeFile(path.join(directory, 'events.jsonl'), '{"seq":1}\n')
+  const live = { id: sessionId }
+  const entry = { id: sessionId }
+  const liveById = new Map([[sessionId, live]])
+  let flushed = 0
+  const sessions = {
+    get(id) { return liveById.get(id) },
+    async flush(session) {
+      assert.equal(session, live)
+      flushed += 1
+    },
+    liveEntryFor(session) { return session === live ? entry : undefined },
+    detachEntered(detached) {
+      assert.equal(detached, entry)
+      liveById.delete(sessionId)
+    },
+  }
+
+  const h = makeHarness({ liveSessions: sessions })
+  const result = await h.request('purge', { sessionId })
+  assert.deepEqual(result, { ok: true, value: { removed: true, archivedOnly: false } })
+  assert.equal(flushed, 1)
+  assert.deepEqual(h.calls.parallel, [{
+    event: 'workspace/session-stop',
+    payload: { sessionId, sessionIds: [sessionId] },
+  }])
+  await assert.rejects(fsp.access(directory))
   h.dispose()
 })

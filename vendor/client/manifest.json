@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "Локальные снимки клиентских половин девяти плагинов: семь неизменённых raw-снимков и два локально модифицированных (message-rewind — messages-only; classic-sidebar — санитизирован только комментарий с примером пути). sourcePath описателен/относителен; сборка читает только локальные snapshot-файлы.",
+  "description": "Локальные снимки клиентских половин девяти плагинов: шесть неизменённых raw-снимков и три локально модифицированных (message-rewind — messages-only; classic-sidebar — санитизирован только комментарий с примером пути; file-drag — адаптация WorkspaceLocation для DSH 0.4 с сохранением fallback для 0.3). sourcePath описателен/относителен; сборка читает только локальные snapshot-файлы.",
   "files": [
     {
       "key": "classic-sidebar",
@@ -102,9 +102,16 @@
       "version": "0.4.1",
       "sourcePath": "installed-desktop-profile/node_modules/dsh-file-drag/lib/client.js",
       "license": "MIT",
-      "sha256": "b82a26224697662cd1981e1d027425c487caff5188c45ed94731d46cf6afdb25",
+      "sha256": "12caa791b5b9af05a2f2579bdc0113b07a9f6c91b69530c52070b02f16758a00",
       "registrationCount": 1,
-      "snapshot": "file-drag/client.js"
+      "snapshot": "file-drag/client.js",
+      "locallyModified": true,
+      "localModifications": [
+        {
+          "id": "workspace-location-and-compat-read",
+          "description": "Адаптация к DSH 0.4: WorkspaceFileScope.readBytes вызывается с WorkspaceLocation { path } (абсолютный путь из data-files-path строки); при ошибке выполняется fallback на старую сигнатуру (sessionId, relativePath, options) для DSH 0.3. Payload drag-and-drop дополнен absolutePath."
+        }
+      ]
     },
     {
       "key": "message-rewind",

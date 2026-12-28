@@ -1,12 +1,12 @@
 # Third-Party Notices / Уведомления о сторонних компонентах
 
-Настоящий документ относится к npm-пакету **`dsh-opencode-old-ui-experience-ak`** версии **0.1.4** (далее — «Пакет»). Он перечисляет компоненты, включённые в Пакет, их авторов и правообладателей, применённые лицензии и изменения, внесённые при вендоринге. Пакет распространяется под лицензией MIT; полный текст MIT приведён в разделе 5 и применяется к каждому перечисленному компоненту вместе с его copyright-строкой.
+Настоящий документ относится к npm-пакету **`dsh-opencode-old-ui-experience-ak`** версии **0.1.5** (далее — «Пакет»). Он перечисляет компоненты, включённые в Пакет, их авторов и правообладателей, применённые лицензии и изменения, внесённые при вендоринге. Пакет распространяется под лицензией MIT; полный текст MIT приведён в разделе 5 и применяется к каждому перечисленному компоненту вместе с его copyright-строкой.
 
 ## 1. Собственный пакет
 
 | | |
 |---|---|
-| Пакет | `dsh-opencode-old-ui-experience-ak` 0.1.4 |
+| Пакет | `dsh-opencode-old-ui-experience-ak` 0.1.5 |
 | Лицензия | MIT |
 | Copyright | Copyright (c) 2026 Anatoliy Kuznetsov |
 | Полный текст | файл [`LICENSE`](LICENSE) в корне Пакета |
@@ -39,9 +39,9 @@
 
 ## 4. Что именно вендорено и что изменено
 
-Клиентские половины девяти плагинов лежат в `vendor/client/` как локальные снимки; их SHA-256 зафиксированы в `vendor/client/manifest.json` (файл исходного репозитория, в npm-архив не входит) и проверяются при сборке. Семь снимков остаются неизменёнными относительно upstream-источников (raw); два снимка локально модифицированы и явно помечены в манифесте (`locallyModified` + `localModifications`): `dsh-message-rewind` — локальный форк (messages-only), `dsh-opencode-classic-sidebar` — только санитаризация комментария-примера пути (исполняемая логика не изменялась). При сборке `lib/client.js` генератор применяет к встраиваемой копии объявленные в манифесте поведенческие патчи (`generatedPatches`) и заменяет ровно один вызов регистрации `window.__ModuleLoader__.load(` на внутренний `__dshRegister(`; генератор не редактирует файлы в `vendor/client/`. Ниже перечислены host-файлы и фактические изменения, внесённые при вендоринге по сравнению с исходными файлами (проверено побайтовым сравнением и SHA-256).
+Клиентские половины девяти плагинов лежат в `vendor/client/` как локальные снимки; их SHA-256 зафиксированы в `vendor/client/manifest.json` (файл исходного репозитория, в npm-архив не входит) и проверяются при сборке. Шесть снимков остаются неизменёнными относительно исходных снимков (raw); три снимка локально модифицированы и явно помечены в манифесте (`locallyModified` + `localModifications`): `dsh-message-rewind` — локальный форк (messages-only), `dsh-opencode-classic-sidebar` — только санитаризация комментария-примера пути (исполняемая логика не изменялась), `dsh-file-drag` — адаптация чтения `workspaceFiles.readBytes` к DSH 0.4 с fallback для 0.3 и абсолютным путём в drag-payload. При сборке `lib/client.js` генератор применяет к встраиваемой копии объявленные в манифесте поведенческие патчи (`generatedPatches`) и заменяет ровно один вызов регистрации `window.__ModuleLoader__.load(` на внутренний `__dshRegister(`; генератор не редактирует файлы в `vendor/client/`. Ниже перечислены host-файлы и фактические изменения, внесённые при вендоринге по сравнению с исходными файлами (проверено побайтовым сравнением и SHA-256).
 
-Из проверенных host-файлов вендоров при вендоринге затронуты **10** файлов (раздел 4.2): 9 изменены и 1 удалён (`files.js` у message-rewind); остальные host-файлы вендоров перенесены побайтово (раздел 4.1). Отдельно в генерируемом клиентском бандле есть декларированные поведенческие патчи для `dsh-tray-flash` и `dsh-opencode-task-agents` (раздел 4.3): они меняют только встраиваемые копии, raw-снимки и их SHA-256 не изменяются. Локально модифицированные vendor/client snapshots `dsh-message-rewind` и `dsh-opencode-classic-sidebar` описаны отдельно в разделе 4.4.
+Из проверенных host-файлов вендоров при вендоринге затронуты **10** файлов (раздел 4.2): 9 изменены и 1 удалён (`files.js` у message-rewind); остальные host-файлы вендоров перенесены побайтово (раздел 4.1). Отдельно в генерируемом клиентском бандле есть декларированные поведенческие патчи для `dsh-tray-flash` и `dsh-opencode-task-agents` (раздел 4.3): они меняют только встраиваемые копии, raw-снимки и их SHA-256 не изменяются. Локально модифицированные vendor/client snapshots `dsh-message-rewind`, `dsh-opencode-classic-sidebar` и `dsh-file-drag` описаны отдельно в разделе 4.4.
 
 ### 4.1. Файлы, перенесённые без изменений
 
@@ -50,7 +50,7 @@
 - **`dsh-rightbar-pin` 0.1.0** — `vendor/client/rightbar-pin/client.js` — raw-снимок исходного `client.js`; host-заглушка не переносилась.
 - **`dsh-compact-button` 0.1.0** — `vendor/client/compact-button/client.js` — raw-снимок исходного `client.js`; host-заглушка не переносилась.
 - **`dsh-tray-flash` 0.5.2** — без изменений перенесены host-файлы `lib/host/tray-flash/lib/index.js`, `lib/host/tray-flash/src/attention.mjs`, `dots.mjs`, `koffi-loader.mjs`, `options.mjs`, `selftest-route.mjs`, `tray.mjs`, `win32.mjs`, а также `lib/host/tray-flash/assets/blank.ico` (все побайтово совпадают с установленным исходным пакетом). `vendor/client/tray-flash/client.js` — неизменённый raw-снимок `lib/client.js`; поведенческий патч применяется только к его копии в генерируемом `lib/client.js` (см. 4.3).
-- **`dsh-file-drag` 0.4.1** — в Пакет входит только клиентская половина: `vendor/client/file-drag/client.js` — raw-снимок установленного `lib/client.js`; no-op host-половина вендора не переносилась.
+- **`dsh-file-drag` 0.4.1** — в Пакет входит только клиентская половина: `vendor/client/file-drag/client.js` — локально модифицированный снимок установленного `lib/client.js` (адаптация WorkspaceLocation/fallback, см. 4.4; SHA-256 в манифесте относится именно к локальным байтам). No-op host-половина вендора не переносилась.
 - **`dsh-desktop-notifications` 1.0.0** — `lib/host/desktop-notifications/lib/popup.ps1` побайтово совпадает с локальным снимком профиля. Остальные host-файлы этого компонента изменены при вендоринге (см. 4.2).
 - **`dsh-wait-subagent` 0.1.0** — исходный `index.js` не вендорится и не распространяется в Пакете; его место занимает наш авторский `lib/host/waiter/index.js`.
 - **`dsh-notify` 0.2.0** — без изменений перенесены `lib/host/notify/lib/notify.js`, `lib/host/notify/lib/toast.ps1`, `lib/host/notify/lib/popup.ps1`, `lib/host/notify/locale/en.json`, `locale/notify.en.json`, `locale/notify.ru.json`, `locale/ru.json` и raw-снимок `vendor/client/notify/client.js`. Изменены только `index.js` и `impl.js` (см. 4.2).
@@ -67,7 +67,7 @@
 
 **`dsh-message-rewind` 1.7.5** (Copyright (c) 2026 xCube007, MIT; локальный форк поведения в рамках Пакета):
 
-- `lib/host/message-rewind/index.js` — изменён под messages-only контракт: inject ограничен `sessionController/sessionQuery/workspaceController/connection` (без `workspaceChanges/webServer`); `inspect` возвращает только `{unfinished,queued}`; `execute` не читает и не обрабатывает флаги `rewindFiles`/`withFiles`, не выполняет файловый restore и возвращает только `{sessionId,sourceSessionId}`; fork/очистка старой сессии сохранены.
+- `lib/host/message-rewind/index.js` — изменён под messages-only контракт: inject ограничен `sessionController/sessionQuery/workspaceController/connection` (без `workspaceChanges/webServer`); `inspect` возвращает только `{unfinished,queued}`; `execute` не читает и не обрабатывает флаги `rewindFiles`/`withFiles`, не выполняет файловый restore и возвращает только `{sessionId,sourceSessionId}`; fork/очистка старой сессии сохранены. В 0.1.5 внутри `purge` вызов `workspace/session-stop` дополнен `sessionIds: [sessionId]` для DSH 0.4 при сохранении legacy-поля `sessionId`; это единственное изменение данного host-файла поверх снимка messages-only.
 - `lib/host/message-rewind/rewind.js` — удалена файловая математика (`inversePatch`, `textSide`, `terminated`) и сбор `records`/`workspace/changes` из `prepareCut`; осталась чистая диалоговая логика `prepareCut`, `commandSeq`, `pendingInbox`, `userError` (граница ветки, команды, очередь).
 - `lib/host/message-rewind/files.js` — **удалён** (вместе с host-логикой файлового restore для message-rewind).
 
@@ -91,7 +91,7 @@
 
 - **`dsh-opencode-task-agents` 0.2.3** (Copyright (c) 2026 kuznecov-anatoliy, MIT). Raw-файл `vendor/client/task-agents/client.js` не изменён и совпадает с исходным `client.js` и SHA-256 в манифесте. В генерируемом `lib/client.js` генератор по декларации `generatedPatches` (`id: delegate-agent-card-and-live-status`) применяет к встраиваемой копии патч: регистрирует тот же `Card` под wire-ключом `delegate_agent` (дефолтный tool name host-инструмента `delegate_agent`), читает тип агента из `args.agent`/`meta.agent` для non-ping вызовов (не ломая `send_message`, где `agent` — целевой ребёнок), и подавляет ложный `failed` только когда ошибка tool-result родителя совпадает с живым или уже наблюдавшимся ребёнком (`entry`/`timing`). Реальная ошибка запуска без наблюдаемого ребёнка остаётся `failed`. Патч проверяется fail-closed pre/post guards. Модифицированный производный код остаётся под MIT; copyright и лицензия kuznecov-anatoliy сохранены.
 
-Другие raw-снимки, кроме `tray-flash`, `task-agents` и локально модифицированных `message-rewind` и `classic-sidebar`, не имеют объявленных поведенческих патчей/локальных модификаций: при сборке в них лишь заменяется вызов регистрации на `__dshRegister(`.
+Другие raw-снимки, кроме `tray-flash` и `task-agents`, не имеют объявленных поведенческих патчей; локально модифицированные снимки `message-rewind`, `classic-sidebar` и `file-drag` перечислены в 4.4. В остальных встраиваемых копиях при сборке лишь заменяется вызов регистрации на `__dshRegister(`.
 
 ### 4.4. Локально модифицированные vendor/client snapshots
 
@@ -101,6 +101,9 @@
 
 - **`dsh-opencode-classic-sidebar` 0.3.0** (Copyright (c) 2026 kuznecov-anatoliy, MIT). Файл снимка `vendor/client/classic-sidebar/client.js` локально модифицирован только для санитаризации комментария-примера пути: реальные username/имя локальной папки заменены нейтральными плейсхолдерами. Исполняемая логика, поведение, сигнатуры и runtime-код не изменялись. Снимок помечен в `vendor/client/manifest.json` как `locallyModified: true` с `localModifications` id `sanitize-comment-path-example`; SHA-256 снимка обновлён в манифесте и проверяется сборкой.
 - **Что сохранено (classic-sidebar):** исходная MIT-лицензия и copyright `Copyright (c) 2026 kuznecov-anatoliy`; атрибуция upstream-компонента сохранена в этом документе и в тексте лицензии (раздел 5).
+
+- **`dsh-file-drag` 0.4.1** (Copyright (c) 2026 Jiayu REN, MIT). Файл снимка `vendor/client/file-drag/client.js` локально модифицирован в пакете 0.1.5 для адаптации к DSH 0.4: исходный SHA-256 upstream-снимка заменён в `vendor/client/manifest.json` на SHA-256 локальных байтов `12caa791b5b9af05a2f2579bdc0113b07a9f6c91b69530c52070b02f16758a00`; снимок помечен `locallyModified: true` с id `workspace-location-and-compat-read`. Добавлены `absolutePathFor` и `readBytesCompat`: при перетаскивании payload содержит `absolutePath` из `data-files-path`; чтение сначала вызывает новый контракт DSH 0.4 `readBytes(sessionId, { path: absolutePath }, {})`, а при исключении или не-`ok` результате — прежний `readBytes(sessionId, relativePath, {})`; `dropAsCard` и `diagnose` используют этот адаптер. Остальная логика drag/chip/mention/settings не менялась. Само изменение является производной работой под MIT; copyright и лицензия автора сохранены.
+- **Что сохранено (file-drag):** исходная MIT-лицензия и copyright `Copyright (c) 2026 Jiayu REN`; атрибуция внешнего компонента сохранена в этом документе и в тексте лицензии (раздел 5).
 
 ## 5. Copyright-строки и полный текст лицензии MIT
 

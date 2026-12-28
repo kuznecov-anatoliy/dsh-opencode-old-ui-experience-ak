@@ -127,6 +127,49 @@ window.__ModuleLoader__.load({
 		}
 
 		/**
+		 * An absolute path for DSH 0.4's WorkspaceLocation contract.
+		 * @param path - workspace-relative path used by the composer and old DSH.
+		 * @param explicit - absolute row path captured at drag start, when present.
+		 * @returns an absolute path when one can be derived, otherwise the input.
+		 */
+		function absolutePathFor(path, explicit) {
+			if (typeof explicit === "string" && explicit !== "") return explicit;
+			if (typeof path !== "string") return path;
+			if (path.startsWith("/") || /^[A-Za-z]:[\\/]/u.test(path) || path.startsWith("\\\\")) return path;
+			const root = filesRoot();
+			if (root === void 0) return path;
+			return `${root.replace(/[\\/]+$/u, "")}/${path.replace(/^[\\/]+/u, "")}`;
+		}
+
+		/**
+		 * Read file bytes through DSH 0.4's `(sessionId, location, options)` API,
+		 * falling back to the 0.3 `(sessionId, path, options)` shape. A new host
+		 * answers a malformed legacy call with a structured error; an old host
+		 * rejects the WorkspaceLocation object, so trying both stays compatible.
+		 * @param files - Remote workspaceFiles face.
+		 * @param sessionId - owning Session id.
+		 * @param absolutePath - absolute path for the new API.
+		 * @param relativePath - path for the legacy API.
+		 * @returns the Remote result, preferring a successful new-protocol read.
+		 */
+		async function readBytesCompat(files, sessionId, absolutePath, relativePath) {
+			let first;
+			let firstThrew = false;
+			try {
+				first = await files.readBytes(sessionId, { path: absolutePath }, {});
+				if (first !== null && first !== void 0 && first.ok === true) return first;
+			} catch {
+				firstThrew = true;
+			}
+			try {
+				const legacy = await files.readBytes(sessionId, relativePath, {});
+				if (legacy !== null && legacy !== void 0) return legacy;
+			} catch {}
+			if (!firstThrew) return first;
+			return null;
+		}
+
+		/**
 		 * Build the @ mention for one Sidebar entry, matching the composer's own
 		 * `formatFileMention` grammar: directories keep a trailing slash, and paths
 		 * containing whitespace are quoted.
@@ -197,7 +240,7 @@ window.__ModuleLoader__.load({
 				const dataTransfer = event.dataTransfer;
 				if (dataTransfer === null || dataTransfer === void 0) return;
 				dataTransfer.effectAllowed = "copy";
-				dataTransfer.setData(MIME, JSON.stringify({ path, type }));
+				dataTransfer.setData(MIME, JSON.stringify({ path, absolutePath: absolute, type }));
 				dataTransfer.setData("text/plain", mention);
 				markDragging(true);
 			} catch {}
@@ -230,6 +273,7 @@ window.__ModuleLoader__.load({
 			}
 			if (payload === null || typeof payload !== "object" || typeof payload.path !== "string") return;
 			const path = payload.path;
+			const absolutePath = typeof payload.absolutePath === "string" ? payload.absolutePath : void 0;
 			const type = payload.type;
 			const directory = type === "directory";
 			// Alt forces the one-off text form without touching the preference.
@@ -242,7 +286,7 @@ window.__ModuleLoader__.load({
 				if (!insertChip(path, type)) insertMention(path, type);
 				return;
 			}
-			void dropAsCard(path).then((attached) => {
+			void dropAsCard(path, absolutePath).then((attached) => {
 				if (!attached) insertChip(path, type) || insertMention(path, type);
 			});
 		}
@@ -387,9 +431,10 @@ window.__ModuleLoader__.load({
 		 * then takes its own upload path, so the card behaves exactly like one
 		 * dragged in from the operating system.
 		 * @param path - relative workspace path of the dragged row.
+		 * @param absolutePath - absolute row path captured at drag start.
 		 * @returns whether the upload was handed to the composer.
 		 */
-		async function dropAsCard(path) {
+		async function dropAsCard(path, absolutePath) {
 			const context = ctxRef;
 			if (context === void 0) return false;
 			const sessionId = sessionIdOfComposer();
@@ -397,7 +442,7 @@ window.__ModuleLoader__.load({
 			const files = context.remote?.workspaceFiles;
 			if (files === void 0) return false;
 			try {
-				const result = await files.readBytes(sessionId, path, {});
+				const result = await readBytesCompat(files, sessionId, absolutePathFor(path, absolutePath), path);
 				if (result === null || result === void 0 || result.ok !== true) return false;
 				const data = result.value?.data;
 				if (!(data instanceof Uint8Array)) return false;
@@ -538,7 +583,7 @@ window.__ModuleLoader__.load({
 					if (sessionId === void 0) return { error: "no-session" };
 					if (files === void 0) return { error: "no-remote-face" };
 					try {
-						const result = await files.readBytes(sessionId, path, {});
+						const result = await readBytesCompat(files, sessionId, absolutePathFor(path), path);
 						return {
 							sessionId,
 							ok: result?.ok,

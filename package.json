@@ -1,6 +1,6 @@
 {
   "name": "dsh-opencode-old-ui-experience-ak",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "An unofficial, independent OpenCode-inspired UI bundle for DeepSeek Harness (DSH) Desktop on Windows x64: a dark theme and a custom two-pane project/session sidebar inside DSH's collapsible sidebar, plus optional agent cards, notifications, subagent waiting, file drag and message rewind. Not affiliated with or endorsed by OpenCode, Anomaly or DeepSeek.",
   "type": "module",
   "license": "MIT",
@@ -24,7 +24,7 @@
   ],
   "engines": {
     "node": ">=22",
-    "dsh": ">=0.3.0-rc.5 <0.4.0-0"
+    "dsh": ">=0.3.0-rc.5 <1.0.0-0"
   },
   "exports": {
     ".": "./lib/index.js",

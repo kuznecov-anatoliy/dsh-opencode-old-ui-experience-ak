@@ -4,11 +4,27 @@
 
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/); версионирование следует [Semantic Versioning](https://semver.org/lang/ru/).
 
-Entries for `0.1.3` and earlier are historical records preserved as originally written. Some older wording was stronger than the behavior actually shipped; for the current package, the `0.1.4` entry below, the [README](README.md) and [docs/REFERENCE.md](docs/REFERENCE.md) are authoritative.
+The `0.1.5` entry describes the current package. Entries for `0.1.4` and earlier are historical records of those releases, preserved as written at the time; their unpublished-candidate wording and older compatibility statements describe those snapshots, not 0.1.5. For the current package, the `0.1.5` entry below, the [README](README.md) and [docs/REFERENCE.md](docs/REFERENCE.md) are authoritative.
 
 ## [Unreleased]
 
 _No unreleased changes._
+
+## [0.1.5] - 2026-12-28
+
+Патч совместимости с DSH 0.4.0-rc.1 от 2026-12-28. Схема настроек, набор функций и значения по умолчанию не менялись. Установка подготовлена для двух маршрутов: из npm и из GitHub Release; публикация выполняется отдельно от упаковки, а факт её выполнения фиксируется после.
+
+### Fixed
+
+- **Допуск загрузчиком после обновления DSH.** `engines.dsh` изменён с `>=0.3.0-rc.5 <0.4.0-0` на `>=0.3.0-rc.5 <1.0.0-0`: пользователь явно выбрал верхнюю границу `<1.0.0-0`. В DSH 0.4.0-rc.1 пакет 0.1.4 отклонялся загрузчиком как несовместимый. Проверка выполнена фактическим `evaluatePluginCompatibility` из установленного `@deepseek-ai/dsh-app-boot` 0.4.0-rc.1: он вызывает semver с `includePrerelease: true`, принимает `0.4.0-rc.1` и `0.3.0-rc.5` и отвергает `1.0.0-0`, `1.0.0-alpha.1` и `1.0.0`/выше. Это только допуск загрузчиком, а не гарантия работы: проверен лишь DSH 0.4.0-rc.1 (0.3.0-rc.5 — прежняя проверенная база); неизвестные будущие 0.4.x–0.9.x могут потребовать исправления, автоматического восстановления после несовместимых внутренних API нет. При проблеме следует закрепить известную рабочую версию DSH.
+- **`messageRewind` / `workspace/session-stop`.** Обработчик `purge` теперь передаёт `sessionIds: [sessionId]` по контракту DSH 0.4 (`ctx.parallel('workspace/session-stop', ...)`; слушатели установленного 0.4.0-rc.1 читают именно `sessionIds`) и сохраняет legacy-поле `sessionId` для 0.3.x. Добавлен регрессионный тест payload.
+- **`fileDrag` / `workspaceFiles.readBytes`.** Чтение переведено на контракт DSH 0.4 `(sessionId, { path: absolutePath }, {})`; при исключении или не-`ok` результате выполняется fallback на исходную сигнатуру `(sessionId, relativePath, {})`. Payload drag-and-drop дополнен `absolutePath` из `data-files-path`, а `window.__dshFileDrag.diagnose` использует тот же адаптер. Новый абсолютный путь и fallback покрыты контрактными тестами; ветка 0.3 проверена тестами с исключением и структурированной ошибкой, а не новым end-to-end запуском на 0.3.0-rc.5.
+
+### Verification
+
+- Сборка на stock CLI Node v24.16.0: `node scripts/build-client.mjs --check` — OK; `lib/client.js` 385 914 байт, SHA-256 `88d96b090b63117cea9b551dd3d5a740277049e01767d53fc93f4d7be75413a4`; штатный генератор не редактировался, вендоренный snapshot и манифест согласованы.
+- Полный набор в установленном DSH Desktop 0.4.0-rc.1 Electron runtime (embedded Node v24.22.3, Electron 44.11.5, Windows x64), команда `DeepSeek Harness.exe --test --test-concurrency=1 <все tests/*.test.mjs>` с `ELECTRON_RUN_AS_NODE=1`: **76/76 pass**, 0 fail, 0 cancelled, 0 skipped, 0 todo. В набор входят факт-тест диапазона через `evaluatePluginCompatibility`, тест `sessionIds` для `workspace/session-stop` и три контрактные проверки `dsh-file-drag` (новый DSH 0.4 read, legacy fallback при исключении и структурированной ошибке, drag-payload с абсолютным путём и чтением вложения).
+- Записанный предрелизный smoke кандидата 0.1.5 в изолированном DSH 0.4.0-rc.1 Web-профиле: старый интерфейс загрузился (тема, двухпанельный сайдбар, карточки задач, Compact, rewind и file-drag стили), notify SSE подключён; 0 ошибок консоли, 0 pageerror и 0 HTTP-ответов ≥400. `window.__dshFileDrag.diagnose('NOTES.md')` вернул `ok: true` (78 988 байт) через новый `workspaceFiles` API. Финальный `lib/client.js` побайтово совпадает с проверенным (`88d96b…13a4`). В двух вендоренных host-файлах той же редакции перед финальной упаковкой только нормализованы переводы строк CRLF→LF по `.gitattributes`: `lib/host/message-rewind/index.js` (SHA-256 `37f78c…4d80` → `e03dc9…67bb`) и `lib/host/tray-flash/src/tray.mjs` (SHA-256 `7b90a1…77db` → `e8f226…dac2`); исполняемая логика не менялась. Это не полный GUI- или нативный QA: реальные Windows-тосты, звук, клик, центр уведомлений и физическое мигание трея/панели задач не проверялись вручную.
 
 ## [0.1.4] - 2026-12-26
 

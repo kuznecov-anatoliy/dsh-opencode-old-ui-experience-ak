@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { libUrl } from './helpers/runtime.mjs'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { libUrl, runtimeModules } from './helpers/runtime.mjs'
 
 const config = await import(libUrl('config.js'))
 const root = await import(libUrl('index.js'))
@@ -10,6 +12,9 @@ const notifyVendor = await import(libUrl('host/notify/lib/notify.js'))
 const desktopVendor = await import(libUrl('host/desktop-notifications/lib/impl.js'))
 const taskVendor = await import(libUrl('host/task-agents/index.js'))
 const delegateVendor = await import(libUrl('host/agent-delegate/index.js'))
+const dshCompatibility = await import(pathToFileURL(
+  path.join(runtimeModules, '@deepseek-ai', 'dsh-app-boot', 'lib', 'index.js'),
+).href)
 
 test('root module shape and manifest exports', () => {
   assert.equal(root.name, 'opencode-old-ui')
@@ -18,7 +23,7 @@ test('root module shape and manifest exports', () => {
   assert.equal(root.Config, config.Config)
   const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
   assert.equal(pkg.name, 'dsh-opencode-old-ui-experience-ak')
-  assert.equal(pkg.version, '0.1.4')
+  assert.equal(pkg.version, '0.1.5')
   assert.equal(pkg.private, undefined)
   assert.equal(pkg.exports['.'], './lib/index.js')
   assert.equal(pkg.exports['./client'], './lib/client.js')
@@ -32,6 +37,25 @@ test('root module shape and manifest exports', () => {
   assert.ok(pkg.dsh.client.inject.includes('@deepseek-ai/dsh-api-remotes'))
   assert.ok(pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-slots'))
   assert.ok(pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-settings'))
+})
+
+test('engines.dsh passes the installed DSH evaluator for tested prereleases and rejects 1.0.0-0 and above', () => {
+  const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+  assert.equal(pkg.engines.dsh, '>=0.3.0-rc.5 <1.0.0-0')
+  assert.equal(dshCompatibility.getDshRuntimeVersion(), '0.4.0-rc.1')
+  const evaluate = (runtimeVersion) => dshCompatibility.evaluatePluginCompatibility(
+    { name: pkg.name, version: pkg.version, engines: pkg.engines },
+    {},
+    runtimeVersion,
+  )
+  // DSH's loader evaluates engines with semver's includePrerelease option.
+  assert.equal(evaluate(dshCompatibility.getDshRuntimeVersion()), undefined, 'the installed 0.4.0-rc.1 must be admitted')
+  for (const admitted of ['0.3.0-rc.5', '0.3.0', '0.4.0-rc.1', '0.4.0', '0.5.0-rc.1', '0.5.0', '0.9.9']) {
+    assert.equal(evaluate(admitted), undefined, admitted + ' should be admitted by the declared range')
+  }
+  for (const rejected of ['0.3.0-rc.4', '0.2.9', '1.0.0-0', '1.0.0-alpha.1', '1.0.0', '1.0.1']) {
+    assert.deepEqual(evaluate(rejected)?.requirements, { 'engines.dsh': pkg.engines.dsh }, rejected + ' must be rejected')
+  }
 })
 
 test('Config({}) yields volatile refs for 8 masters and one options object', () => {
