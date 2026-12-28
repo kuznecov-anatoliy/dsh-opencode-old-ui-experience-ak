@@ -4,15 +4,15 @@
 
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/); версионирование следует [Semantic Versioning](https://semver.org/lang/ru/).
 
-The `0.1.5` entry describes the current package. Entries for `0.1.4` and earlier are historical records of those releases, preserved as written at the time; their unpublished-candidate wording and older compatibility statements describe those snapshots, not 0.1.5. For the current package, the `0.1.5` entry below, the [README](README.md) and [docs/REFERENCE.md](docs/REFERENCE.md) are authoritative.
+The `0.1.5` entry describes the current package and includes a dated post-release documentation note. Entries for `0.1.4` and earlier are historical records of those releases, preserved as written at the time; their pre-publication wording and older compatibility statements describe those snapshots, not 0.1.5. For the current package, the `0.1.5` entry below, the [README](README.md) and [docs/REFERENCE.md](docs/REFERENCE.md) are authoritative.
 
 ## [Unreleased]
 
-_No unreleased changes._
+- **Documentation only (post-release, 2026-12-28):** record on `main` that `v0.1.5` is published and that the post-release docs are not in the immutable published tarball. No runtime, API, configuration, dependency, vendor, test, package metadata, tag, GitHub Release asset or npm tarball changed. See the [0.1.5 post-release note](#post-release-documentation-note-2026-12-28).
 
 ## [0.1.5] - 2026-12-28
 
-Патч совместимости с DSH 0.4.0-rc.1 от 2026-12-28. Схема настроек, набор функций и значения по умолчанию не менялись. Установка подготовлена для двух маршрутов: из npm и из GitHub Release; публикация выполняется отдельно от упаковки, а факт её выполнения фиксируется после.
+Патч совместимости с DSH 0.4.0-rc.1 от 2026-12-28. Схема настроек, набор функций и значения по умолчанию не менялись. Пакет опубликован 2026-12-28 в npm (dist-tag `latest`) и в GitHub Release `v0.1.5`; подробности и граница неизменяемого снимка — в [post-release примечании](#post-release-documentation-note-2026-12-28).
 
 ### Fixed
 
@@ -25,6 +25,12 @@ _No unreleased changes._
 - Сборка на stock CLI Node v24.16.0: `node scripts/build-client.mjs --check` — OK; `lib/client.js` 385 914 байт, SHA-256 `88d96b090b63117cea9b551dd3d5a740277049e01767d53fc93f4d7be75413a4`; штатный генератор не редактировался, вендоренный snapshot и манифест согласованы.
 - Полный набор в установленном DSH Desktop 0.4.0-rc.1 Electron runtime (embedded Node v24.22.3, Electron 44.11.5, Windows x64), команда `DeepSeek Harness.exe --test --test-concurrency=1 <все tests/*.test.mjs>` с `ELECTRON_RUN_AS_NODE=1`: **76/76 pass**, 0 fail, 0 cancelled, 0 skipped, 0 todo. В набор входят факт-тест диапазона через `evaluatePluginCompatibility`, тест `sessionIds` для `workspace/session-stop` и три контрактные проверки `dsh-file-drag` (новый DSH 0.4 read, legacy fallback при исключении и структурированной ошибке, drag-payload с абсолютным путём и чтением вложения).
 - Записанный предрелизный smoke кандидата 0.1.5 в изолированном DSH 0.4.0-rc.1 Web-профиле: старый интерфейс загрузился (тема, двухпанельный сайдбар, карточки задач, Compact, rewind и file-drag стили), notify SSE подключён; 0 ошибок консоли, 0 pageerror и 0 HTTP-ответов ≥400. `window.__dshFileDrag.diagnose('NOTES.md')` вернул `ok: true` (78 988 байт) через новый `workspaceFiles` API. Финальный `lib/client.js` побайтово совпадает с проверенным (`88d96b…13a4`). В двух вендоренных host-файлах той же редакции перед финальной упаковкой только нормализованы переводы строк CRLF→LF по `.gitattributes`: `lib/host/message-rewind/index.js` (SHA-256 `37f78c…4d80` → `e03dc9…67bb`) и `lib/host/tray-flash/src/tray.mjs` (SHA-256 `7b90a1…77db` → `e8f226…dac2`); исполняемая логика не менялась. Это не полный GUI- или нативный QA: реальные Windows-тосты, звук, клик, центр уведомлений и физическое мигание трея/панели задач не проверялись вручную.
+
+### Post-release documentation note (2026-12-28)
+
+- **Published.** GitHub Release [`v0.1.5`](https://github.com/kuznecov-anatoliy/dsh-opencode-old-ui-experience-ak/releases/tag/v0.1.5) was published on 2026-12-28 at 13:00:36 UTC (16:00:36 MSK; release id `500881888`, non-draft, non-prerelease, latest). npm `dsh-opencode-old-ui-experience-ak@0.1.5` was published at 13:36:55 UTC (16:36:55 MSK); the registry's `latest` dist-tag is `0.1.5`, with tarball shasum `be519866ea878c1cceee6eb85c5cfce4e9e249a8` and integrity `sha512-2cuu04vcAIP5E5dSJeSk+bQQ1bxD7gTOOguc6t1O6Lmf4kjVoGJ7iB6DvcHzrzqc+btb8c8xUNl+WSp5vKF5+g==` (unpacked size 1,029,673 bytes; 40 files).
+- **Immutable artifact.** The published tarball is 282,334 bytes; SHA-256 `2a8e3f73eb583414aaac29d85e132a24d1c2fc656fc750b4802ee96e8e7c9a1f`, SHA-512 `d9cbaed38bdc0083f913975225e4a4f9b410d5bc43ee04ce3a0b9ceadd4ee8b99fe248d5a0627b881e83bdc1f3af3a9cf9bb5bf1cf3150d97e592a79bca179fa`, with matching `.sha256`/`.sha512` sidecars. This SHA-256 is unchanged; the post-release documentation commit only edits repository docs and does not rebuild or replace the tarball, move tag `v0.1.5` from `395c4d83593b13c4ba3736e327a3762f5b4c5b7d`, or alter release assets.
+- **Snapshot boundary.** The published tarball was packed before publication; its bundled README, CHANGELOG, REFERENCE and RELEASING are pack-time copies and may describe publication as separate or availability as future. This note and the current `main` wording are post-release documentation and are **not** included in the published tarball or the npm package. `0.1.4` remains a historical npm-only release (published 2026-12-27; no GitHub Release `v0.1.4` was created); the frozen `v0.1.3` asset is unchanged.
 
 ## [0.1.4] - 2026-12-26
 
